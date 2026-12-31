@@ -1163,6 +1163,10 @@
 .cmd-dock-group-btn {
   border-radius: 9px;
   border: 1px solid transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: pointer;
   color: var(--text-muted);
   transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease,
     transform 130ms ease, box-shadow 130ms ease;

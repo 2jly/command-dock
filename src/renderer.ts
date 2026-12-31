@@ -47,6 +47,7 @@ export class DockRenderer {
   private prebuildTimer: number | null = null;
   private dragAction: { categoryId: string; from: number } | null = null;
   private dragCategory: { id: string } | null = null;
+  private suppressClickUntil = 0;
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -274,7 +275,6 @@ export class DockRenderer {
     // No aria-label: Obsidian would show its native tooltip in addition to our popup header.
     btn.dataset.cmdDockLabel = category.name || "Command Dock";
     btn.dataset.cmdDockCat = category.id;
-    btn.draggable = true;
     if (category.color) {
       btn.style.color = category.color;
       btn.style.setProperty("--cmd-dock-accent", category.color);
@@ -282,6 +282,11 @@ export class DockRenderer {
     setIcon(btn, category.icon?.trim() || "layers");
 
     const open = (event: Event) => {
+      if (performance.now() < this.suppressClickUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       const rect = this.anchorRects.get(btn) ?? btn.getBoundingClientRect();
@@ -298,6 +303,7 @@ export class DockRenderer {
     btn.addEventListener("mouseenter", () => {
       const rect = btn.getBoundingClientRect();
       this.anchorRects.set(btn, rect);
+      if (this.dragCategory || performance.now() < this.suppressClickUntil) return;
       if (!this.host.getData().settings.openOnHover) return;
       this.clearHoverCloseTimer();
       this.clearHoverOpenTimer();
@@ -308,45 +314,80 @@ export class DockRenderer {
       this.clearHoverOpenTimer();
       this.scheduleHoverClose();
     });
-    btn.addEventListener("dragstart", (event) => {
-      this.dragCategory = { id: category.id };
-      this.closePopup();
-      this.clearHoverTimers();
-      btn.classList.add("cmd-dock-dragging");
-      if (event.dataTransfer) {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", category.id);
-      }
-    });
-    btn.addEventListener("dragover", (event) => {
-      if (!this.dragCategory || this.dragCategory.id === category.id) return;
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-      const rect = btn.getBoundingClientRect();
-      const after = event.clientY > rect.top + rect.height / 2;
-      btn.classList.toggle("cmd-dock-drop-after", after);
-      btn.classList.toggle("cmd-dock-drop-before", !after);
-    });
-    btn.addEventListener("dragleave", () => {
-      btn.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after");
-    });
-    btn.addEventListener("drop", (event) => {
-      event.preventDefault();
-      btn.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after");
-      const dragged = this.dragCategory;
-      this.dragCategory = null;
-      if (!dragged || dragged.id === category.id) return;
-      const rect = btn.getBoundingClientRect();
-      const after = event.clientY > rect.top + rect.height / 2;
-      this.host.moveCategoryTo?.(dragged.id, category.id, after);
-    });
-    btn.addEventListener("dragend", () => {
-      this.dragCategory = null;
-      document
-        .querySelectorAll(".cmd-dock-group-btn")
-        .forEach((el) => el.classList.remove("cmd-dock-dragging", "cmd-dock-drop-before", "cmd-dock-drop-after"));
+    btn.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      this.beginPointerDrag(event, btn, category.id);
     });
     return btn;
+  }
+
+  private beginPointerDrag(event: PointerEvent, btn: HTMLElement, categoryId: string): void {
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let moved = false;
+    let dropTarget: HTMLElement | null = null;
+    let dropAfter = false;
+
+    const clearIndicators = () => {
+      document
+        .querySelectorAll(".cmd-dock-group-btn")
+        .forEach((el) => el.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after"));
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 4) {
+        moved = true;
+        this.dragCategory = { id: categoryId };
+        this.closePopup();
+        this.clearHoverTimers();
+        btn.classList.add("cmd-dock-dragging");
+      }
+      if (!moved) return;
+      ev.preventDefault();
+      const under = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const target = under?.closest?.(".cmd-dock-group-btn") as HTMLElement | null;
+      clearIndicators();
+      if (target && target !== btn && target.dataset.cmdDockCat) {
+        const rect = target.getBoundingClientRect();
+        dropAfter = ev.clientY > rect.top + rect.height / 2;
+        target.classList.add(dropAfter ? "cmd-dock-drop-after" : "cmd-dock-drop-before");
+        dropTarget = target;
+      } else {
+        dropTarget = null;
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onUp, true);
+      clearIndicators();
+      btn.classList.remove("cmd-dock-dragging");
+      this.dragCategory = null;
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      if (!moved) {
+        cleanup();
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.suppressClickUntil = performance.now() + 350;
+      const target = dropTarget;
+      const after = dropAfter;
+      cleanup();
+      const targetId = target?.dataset.cmdDockCat;
+      if (target && targetId && targetId !== categoryId) {
+        this.host.moveCategoryTo?.(categoryId, targetId, after);
+      }
+    };
+
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onUp, true);
   }
 
   /**
