@@ -74,6 +74,45 @@ export class CommandDockSettingTab extends PluginSettingTab {
     this.renderGeneral(containerEl);
     this.renderCategories(containerEl);
     this.renderImportExport(containerEl);
+    this.renderAbout(containerEl);
+  }
+
+  private renderAbout(containerEl: HTMLElement): void {
+    containerEl.createEl("h3", { text: "À propos" });
+    const card = containerEl.createDiv({ cls: "cmd-dock-about" });
+    const version =
+      (this.app as any).plugins?.plugins?.["command-dock"]?.manifest?.version || "0.1.0";
+    card.createEl("p", {
+      cls: "cmd-dock-about-text",
+      text: `Command Dock v${version} — regroupe les commandes et boutons du ruban dans des catégories configurables de la sidebar. Projet open source, configuré par vault.`,
+    });
+
+    const links = card.createDiv({ cls: "cmd-dock-about-links" });
+    const addLink = (label: string, iconName: string, url: string) => {
+      const link = links.createEl("a", {
+        cls: "cmd-dock-about-link",
+        attr: { href: url, rel: "noopener noreferrer" },
+      });
+      const iconEl = link.createSpan({ cls: "cmd-dock-about-link-icon" });
+      setIcon(iconEl, iconName);
+      link.createSpan({ cls: "cmd-dock-about-link-label", text: label });
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        window.open(url, "_blank");
+      });
+    };
+
+    addLink("GitHub", "code", "https://github.com/2jly/command-dock");
+    addLink("Signaler un bug", "bug", "https://github.com/2jly/command-dock/issues/new");
+    addLink("Issues / suggestions", "message-circle", "https://github.com/2jly/command-dock/issues");
+    addLink("Documentation (README)", "book-open", "https://github.com/2jly/command-dock#readme");
+
+    const meta = card.createDiv({ cls: "cmd-dock-about-meta" });
+    meta.createSpan({ text: "Licence MIT" });
+    meta.createSpan({ cls: "cmd-dock-about-dot", text: "·" });
+    meta.createSpan({ text: "Auteur : 2jly" });
+    meta.createSpan({ cls: "cmd-dock-about-dot", text: "·" });
+    meta.createSpan({ text: "© 2026" });
   }
 
   private renderGeneral(containerEl: HTMLElement): void {
