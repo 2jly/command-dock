@@ -1,3 +1,5 @@
+import type { PluginLanguage } from "./i18n";
+
 export type DockSide = "left" | "right";
 
 export interface ActionRef {
@@ -26,6 +28,7 @@ export interface DockSettings {
   hideAssignedIcons: boolean;
   closeOnOutsideClick: boolean;
   openOnHover: boolean;
+  language: PluginLanguage;
 }
 
 export interface DockData {
@@ -41,6 +44,7 @@ export const DEFAULT_SETTINGS: DockSettings = {
   hideAssignedIcons: true,
   closeOnOutsideClick: true,
   openOnHover: false,
+  language: "auto",
 };
 
 export function normalizeData(raw: unknown): DockData {
@@ -59,6 +63,12 @@ export function normalizeData(raw: unknown): DockData {
       typeof input.settings?.openOnHover === "boolean"
         ? input.settings.openOnHover
         : DEFAULT_SETTINGS.openOnHover,
+    language:
+      input.settings?.language === "en" ||
+      input.settings?.language === "fr" ||
+      input.settings?.language === "de"
+        ? input.settings.language
+        : "auto",
   };
 
   const categories: Category[] = Array.isArray(input.categories)

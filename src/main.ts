@@ -3,6 +3,7 @@ import { Category, DockData, makeId, normalizeData } from "./types";
 import { DockStore } from "./store";
 import { DockRenderer } from "./renderer";
 import { CommandDockSettingTab } from "./settings-tab";
+import { getTranslator } from "./i18n";
 
 export default class CommandDockPlugin extends Plugin {
   data!: DockData;
@@ -48,9 +49,10 @@ export default class CommandDockPlugin extends Plugin {
 
   createCategory(): Category {
     const maxOrder = this.data.categories.reduce((max, c) => Math.max(max, c.order), -1);
+    const t = getTranslator(this.data.settings.language);
     const category: Category = {
       id: makeId(),
-      name: "Nouvelle catégorie",
+      name: t("newCategory").replace(/^[＋+\s]+/, "") || "Category",
       icon: "layers",
       color: "",
       side: "left",

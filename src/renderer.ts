@@ -1,6 +1,7 @@
 import { App, setIcon } from "obsidian";
 import { DockData, Category, ActionRef } from "./types";
 import { Scheduler } from "./scheduler";
+import { getTranslator } from "./i18n";
 import {
   executeAction,
   normalizeName,
@@ -355,6 +356,7 @@ export class DockRenderer {
     popup.className = `cmd-dock-popup cmd-dock-popup-${category.side}`;
     if (category.color) popup.style.setProperty("--cmd-dock-accent", category.color);
 
+    const t = getTranslator(this.host.getData().settings.language);
     const header = popup.createDiv({ cls: "cmd-dock-popup-header" });
     const headerIcon = header.createSpan({ cls: "cmd-dock-popup-header-icon" });
     if (category.color) headerIcon.style.color = category.color;
@@ -363,11 +365,14 @@ export class DockRenderer {
     heading.createDiv({ cls: "cmd-dock-popup-title", text: category.name || "Command Dock" });
     heading.createDiv({
       cls: "cmd-dock-popup-subtitle",
-      text: `${category.actions.length} action${category.actions.length === 1 ? "" : "s"}`,
+      text:
+        category.actions.length === 1
+          ? t("actionOne")
+          : t("actionMany", { count: category.actions.length }),
     });
 
     if (category.actions.length === 0) {
-      popup.createDiv({ cls: "cmd-dock-popup-empty", text: "Aucune action dans cette catégorie." });
+      popup.createDiv({ cls: "cmd-dock-popup-empty", text: t("popupEmpty") });
     } else {
       const resolved = this.getResolvedActions(category);
       const list = popup.createDiv({ cls: "cmd-dock-popup-list" });
@@ -465,7 +470,9 @@ export class DockRenderer {
         label: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
         icon: lucide || "terminal",
         svg,
-        source: resolveActionSource(this.host.app, actionRef.ref),
+        source: actionRef.ref.startsWith("ribbon:")
+          ? getTranslator(this.host.getData().settings.language)("ribbon")
+          : resolveActionSource(this.host.app, actionRef.ref),
       };
     });
     this.popupCache.set(category.id, resolved);
