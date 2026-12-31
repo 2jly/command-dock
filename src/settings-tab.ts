@@ -15,6 +15,7 @@ export interface SettingsHost {
   addAction(categoryId: string, ref: string): boolean;
   removeAction(categoryId: string, index: number): void;
   moveAction(categoryId: string, index: number, direction: -1 | 1): void;
+  moveActionTo(categoryId: string, from: number, to: number): void;
   replaceData(data: DockData): void;
 }
 
@@ -56,6 +57,8 @@ class ImportConfigModal extends Modal {
 }
 
 export class CommandDockSettingTab extends PluginSettingTab {
+  private dragState: { categoryId: string; index: number } | null = null;
+
   constructor(
     app: App,
     private readonly host: SettingsHost
@@ -70,6 +73,7 @@ export class CommandDockSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     const t = this.t;
+    this.dragState = null;
     containerEl.empty();
     containerEl.addClass("cmd-dock-settings");
     containerEl.createEl("h2", { text: "Command Dock" });
@@ -267,6 +271,41 @@ export class CommandDockSettingTab extends PluginSettingTab {
       category.actions.forEach((action, index) => {
         const row = actionsWrap.createDiv({ cls: "cmd-dock-action-row" });
         row.setAttribute("title", action.ref);
+        row.draggable = true;
+        const handle = row.createSpan({
+          cls: "cmd-dock-drag-handle",
+          attr: { title: t("dragReorder"), "aria-label": t("dragReorder") },
+        });
+        setIcon(handle, "grip-vertical");
+        row.addEventListener("dragstart", (event) => {
+          this.dragState = { categoryId: category.id, index };
+          if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", `${category.id}:${index}`);
+          }
+          window.setTimeout(() => row.addClass("cmd-dock-dragging"), 0);
+        });
+        row.addEventListener("dragend", () => {
+          row.removeClass("cmd-dock-dragging");
+          actionsWrap.querySelectorAll(".cmd-dock-drop-target").forEach((el) => el.removeClass("cmd-dock-drop-target"));
+          this.dragState = null;
+        });
+        row.addEventListener("dragover", (event) => {
+          if (!this.dragState || this.dragState.categoryId !== category.id) return;
+          event.preventDefault();
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+          row.addClass("cmd-dock-drop-target");
+        });
+        row.addEventListener("dragleave", () => row.removeClass("cmd-dock-drop-target"));
+        row.addEventListener("drop", (event) => {
+          event.preventDefault();
+          row.removeClass("cmd-dock-drop-target");
+          const state = this.dragState;
+          if (state && state.categoryId === category.id && state.index !== index) {
+            this.host.moveActionTo(category.id, state.index, index);
+            this.display();
+          }
+        });
         row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
         const actionIcon = row.createSpan({ cls: "cmd-dock-action-icon" });
         const overrideIcon = action.icon?.trim();

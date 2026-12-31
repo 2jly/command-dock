@@ -37,6 +37,7 @@ const en: Record<string, string> = {
   deleteCategoryConfirm: 'Delete category "{name}"?',
   noActions: "No actions.",
   removeAction: "Remove",
+  dragReorder: "Drag to reorder",
   customIconPlaceholder: "terminal",
   customIconTitle:
     "Custom icon (Lucide name, e.g. calendar) — empty = original icon",
@@ -113,6 +114,7 @@ const fr: Record<string, string> = {
   deleteCategoryConfirm: "Supprimer la catégorie « {name} » ?",
   noActions: "Aucune action.",
   removeAction: "Retirer",
+  dragReorder: "Glisser pour réordonner",
   customIconPlaceholder: "terminal",
   customIconTitle:
     "Icône personnalisée (nom Lucide, ex: calendar) — vide = icône d'origine",
@@ -189,6 +191,7 @@ const de: Record<string, string> = {
   deleteCategoryConfirm: 'Kategorie „{name}" löschen?',
   noActions: "Keine Aktionen.",
   removeAction: "Entfernen",
+  dragReorder: "Zum Umsortieren ziehen",
   customIconPlaceholder: "terminal",
   customIconTitle:
     "Benutzerdefiniertes Icon (Lucide-Name, z. B. calendar) — leer = Original-Icon",

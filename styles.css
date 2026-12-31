@@ -501,12 +501,47 @@
 }
 
 .cmd-dock-action-btns {
-  opacity: 0.55;
+  opacity: 0.9;
   transition: opacity 100ms ease;
 }
 
 .cmd-dock-action-row:hover .cmd-dock-action-btns {
   opacity: 1;
+}
+
+.cmd-dock-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 22px;
+  flex: 0 0 16px;
+  color: var(--text-faint);
+  cursor: grab;
+  border-radius: 4px;
+}
+
+.cmd-dock-drag-handle:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.cmd-dock-drag-handle:active {
+  cursor: grabbing;
+}
+
+.cmd-dock-drag-handle .svg-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.cmd-dock-action-row.cmd-dock-dragging {
+  opacity: 0.4;
+}
+
+.cmd-dock-action-row.cmd-dock-drop-target {
+  border-color: var(--interactive-accent) !important;
+  box-shadow: inset 0 2px 0 var(--interactive-accent);
 }
 
 .cmd-dock-action-meta {

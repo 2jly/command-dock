@@ -104,6 +104,17 @@ export default class CommandDockPlugin extends Plugin {
     this.refreshRenderer();
   }
 
+  moveActionTo(categoryId: string, from: number, to: number): void {
+    const category = this.data.categories.find((c) => c.id === categoryId);
+    if (!category) return;
+    if (from < 0 || from >= category.actions.length || to < 0 || to >= category.actions.length) return;
+    if (from === to) return;
+    const [moved] = category.actions.splice(from, 1);
+    category.actions.splice(to, 0, moved);
+    this.save();
+    this.refreshRenderer();
+  }
+
   moveAction(categoryId: string, index: number, direction: -1 | 1): void {
     const category = this.data.categories.find((c) => c.id === categoryId);
     if (!category) return;
