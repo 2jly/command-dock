@@ -125,7 +125,7 @@ export class DockRenderer {
       const data = this.host.getData();
       const categories = [...data.categories].sort((a, b) => a.order - b.order);
       const ribbonSignature = this.ribbonElements()
-        .map((el) => `${el.getAttribute("aria-label") || el.getAttribute("data-original-label") || ""}:${el.classList.contains(HIDDEN_SOURCE_CLASS) ? 1 : 0}`)
+        .map((el) => el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "")
         .join("\u0001");
       const signature = JSON.stringify({
         enabled: data.settings.enabled,
@@ -206,7 +206,7 @@ export class DockRenderer {
         if (!btn.isConnected || !this.host.getData().settings.openOnHover) return;
         if (this.popupEl && this.popupAnchor === btn) return;
         this.openPopup(category.id, btn);
-      }, 35);
+      }, 20);
     });
     btn.addEventListener("mouseleave", () => {
       this.clearHoverOpenTimer();
@@ -374,7 +374,7 @@ export class DockRenderer {
       if (!this.popupEl) return;
       if (this.popupEl.matches(":hover") || this.popupAnchor?.matches(":hover")) return;
       this.closePopup();
-    }, 140);
+    }, 120);
   }
 
   private clearHoverOpenTimer(): void {
