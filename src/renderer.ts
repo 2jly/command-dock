@@ -234,14 +234,25 @@ export class DockRenderer {
 
     const popup = document.createElement("div");
     popup.className = "cmd-dock-popup";
-    const header = popup.createDiv({ cls: "cmd-dock-popup-title" });
-    header.setText(category.name || "Command Dock");
+    if (category.color) popup.style.setProperty("--cmd-dock-accent", category.color);
+
+    const header = popup.createDiv({ cls: "cmd-dock-popup-header" });
+    const headerIcon = header.createSpan({ cls: "cmd-dock-popup-header-icon" });
+    if (category.color) headerIcon.style.color = category.color;
+    setIcon(headerIcon, category.icon?.trim() || "layers");
+    const heading = header.createDiv({ cls: "cmd-dock-popup-heading" });
+    heading.createDiv({ cls: "cmd-dock-popup-title", text: category.name || "Command Dock" });
+    heading.createDiv({
+      cls: "cmd-dock-popup-subtitle",
+      text: `${category.actions.length} action${category.actions.length === 1 ? "" : "s"}`,
+    });
 
     if (category.actions.length === 0) {
       popup.createDiv({ cls: "cmd-dock-popup-empty", text: "Aucune action dans cette catégorie." });
     } else {
+      const list = popup.createDiv({ cls: "cmd-dock-popup-list" });
       for (const actionRef of category.actions) {
-        const row = popup.createEl("button", { cls: "cmd-dock-popup-item", attr: { type: "button" } });
+        const row = list.createEl("button", { cls: "cmd-dock-popup-item", attr: { type: "button" } });
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         const icon = resolveActionIcon(this.host.app, actionRef.ref);
         setIcon(iconEl, icon || "terminal");
@@ -249,6 +260,7 @@ export class DockRenderer {
           cls: "cmd-dock-popup-label",
           text: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
         });
+        row.createSpan({ cls: "cmd-dock-popup-chevron", text: "›" });
         row.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -262,6 +274,7 @@ export class DockRenderer {
     document.body.appendChild(popup);
     this.popupEl = popup;
     this.popupAnchor = anchor;
+    anchor.classList.add("cmd-dock-active");
     this.positionPopup(popup, anchor, category.side);
 
     const onPopupEnter = () => this.clearHoverCloseTimer();
@@ -350,6 +363,7 @@ export class DockRenderer {
       this.hoverOpenTimer = null;
     }
     if (!this.popupEl) return;
+    this.popupAnchor?.classList.remove("cmd-dock-active");
     const cleanup = (this.popupEl as any)._cmdDockCleanup;
     if (typeof cleanup === "function") cleanup();
     this.popupEl.remove();
