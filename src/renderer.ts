@@ -222,7 +222,7 @@ export class DockRenderer {
         if (!btn.isConnected || !this.host.getData().settings.openOnHover) return;
         if (this.popupEl && this.popupAnchor === btn) return;
         this.openPopup(category.id, btn);
-      }, 20);
+      }, 0);
     });
     btn.addEventListener("mouseleave", () => {
       this.clearHoverOpenTimer();
