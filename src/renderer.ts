@@ -142,7 +142,8 @@ export class DockRenderer {
     btn.className = `clickable-icon side-dock-ribbon-action ${GROUP_CLASS}`;
     btn.setAttribute("role", "button");
     btn.setAttribute("tabindex", "0");
-    btn.setAttribute("aria-label", category.name || "Command Dock");
+    // No aria-label: Obsidian would show its native tooltip in addition to our popup header.
+    btn.dataset.cmdDockLabel = category.name || "Command Dock";
     btn.dataset.cmdDockCat = category.id;
     if (category.color) {
       btn.style.color = category.color;
