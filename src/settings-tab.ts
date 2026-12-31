@@ -118,6 +118,23 @@ export class CommandDockSettingTab extends PluginSettingTab {
     const wrap = containerEl.createDiv({ cls: "cmd-dock-actions cmd-dock-loose-list" });
     ordered.forEach((label, index) => {
       const row = wrap.createDiv({ cls: "cmd-dock-action-row cmd-dock-loose-row" });
+      row.dataset.cmdDockLooseIndex = String(index);
+      const handle = row.createSpan({
+        cls: "cmd-dock-drag-handle",
+        attr: { title: t("dragReorder"), "aria-label": t("dragReorder") },
+      });
+      setIcon(handle, "grip-vertical");
+      handle.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        this.beginLooseDrag(event, index, row, wrap, ordered);
+      });
+      row.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest?.("input, button, select, a")) return;
+        this.beginLooseDrag(event, index, row, wrap, ordered);
+      });
       row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
       const iconEl = row.createSpan({ cls: "cmd-dock-action-icon" });
       setIcon(iconEl, resolveActionIcon(this.app, `ribbon:${label}`) || "terminal");
@@ -440,6 +457,90 @@ export class CommandDockSettingTab extends PluginSettingTab {
       };
       picker.open();
     });
+  }
+
+  private beginLooseDrag(
+    event: PointerEvent,
+    from: number,
+    row: HTMLElement,
+    wrap: HTMLElement,
+    ordered: string[]
+  ): void {
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let moved = false;
+    let targetRow: HTMLElement | null = null;
+    let targetAfter = false;
+
+    const clearIndicators = () => {
+      wrap
+        .querySelectorAll(".cmd-dock-drop-before, .cmd-dock-drop-after, .cmd-dock-drop-target")
+        .forEach((el) => el.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after", "cmd-dock-drop-target"));
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 4) {
+        moved = true;
+        row.classList.add("cmd-dock-dragging");
+      }
+      if (!moved) return;
+      ev.preventDefault();
+      const under = this.containerEl.ownerDocument.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const target = under?.closest?.(".cmd-dock-loose-row") as HTMLElement | null;
+      clearIndicators();
+      if (target && target !== row && target.parentElement === wrap) {
+        const rect = target.getBoundingClientRect();
+        targetAfter = ev.clientY > rect.top + rect.height / 2;
+        target.classList.add(targetAfter ? "cmd-dock-drop-after" : "cmd-dock-drop-before");
+        targetRow = target;
+      } else {
+        targetRow = null;
+      }
+    };
+
+    const cleanup = () => {
+      const win = this.containerEl.ownerDocument.defaultView ?? window;
+      win.removeEventListener("pointermove", onMove, true);
+      win.removeEventListener("pointerup", onUp, true);
+      win.removeEventListener("pointercancel", onUp, true);
+      clearIndicators();
+      row.classList.remove("cmd-dock-dragging");
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      if (!moved) {
+        cleanup();
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
+      const target = targetRow;
+      const after = targetAfter;
+      cleanup();
+      if (target && target !== row) {
+        const targetIndex = Number(target.dataset.cmdDockLooseIndex);
+        if (Number.isFinite(targetIndex)) {
+          const slot = after ? targetIndex + 1 : targetIndex;
+          const to = slot - (from < slot ? 1 : 0);
+          if (to !== from) {
+            const next = [...ordered];
+            const [movedLabel] = next.splice(from, 1);
+            next.splice(to, 0, movedLabel);
+            this.host.data.settings.looseOrder = next;
+            this.host.save();
+            this.host.refreshRenderer();
+            this.display();
+          }
+        }
+      }
+    };
+
+    const win = this.containerEl.ownerDocument.defaultView ?? window;
+    win.addEventListener("pointermove", onMove, true);
+    win.addEventListener("pointerup", onUp, true);
+    win.addEventListener("pointercancel", onUp, true);
   }
 
   private beginActionDrag(
