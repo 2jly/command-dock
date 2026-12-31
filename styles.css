@@ -1209,3 +1209,209 @@
   height: 23px;
   flex: 0 0 23px;
 }
+
+/* ============================================================
+   Design pass 2 — consistent radii, gaps and padding
+   ============================================================ */
+.cmd-dock-popup {
+  width: 360px;
+  padding: 12px;
+  border-radius: 15px;
+}
+
+.cmd-dock-popup-header {
+  gap: 11px;
+  padding: 7px 8px 11px;
+  margin-bottom: 9px;
+}
+
+.cmd-dock-popup-header-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 10px;
+}
+
+.cmd-dock-popup-header-icon .svg-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.cmd-dock-popup-title {
+  font-size: var(--font-ui-medium, 14px);
+}
+
+.cmd-dock-popup-list {
+  gap: 6px;
+  padding: 3px 3px 3px 0;
+}
+
+.cmd-dock-popup-item {
+  min-height: 40px;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+.cmd-dock-popup-icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  border-radius: 8px;
+}
+
+.cmd-dock-popup-icon .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cmd-dock-popup-chevron {
+  font-size: 17px;
+}
+
+.cmd-dock-settings h2 {
+  letter-spacing: -0.01em;
+}
+
+.cmd-dock-settings h3 {
+  margin-top: 30px;
+  margin-bottom: 12px;
+}
+
+.cmd-dock-settings-intro {
+  line-height: 1.55;
+  margin-bottom: 20px;
+}
+
+.cmd-dock-cat-card {
+  border-radius: 15px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.cmd-dock-cat-header {
+  gap: 9px;
+}
+
+.cmd-dock-cat-header input[type="text"],
+.cmd-dock-cat-side {
+  height: 32px;
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+
+.cmd-dock-cat-color {
+  width: 92px;
+}
+
+.cmd-dock-actions {
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.cmd-dock-action-row {
+  padding: 7px 8px;
+  gap: 9px;
+  border-radius: 10px;
+}
+
+.cmd-dock-action-icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  border-radius: 8px;
+}
+
+.cmd-dock-action-icon .svg-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.cmd-dock-action-icon-input {
+  width: 92px;
+  height: 26px;
+  border-radius: 7px;
+  padding: 2px 7px;
+}
+
+.cmd-dock-action-row .cmd-dock-icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.cmd-dock-add-action {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+
+.cmd-dock-settings-toolbar button {
+  padding: 7px 12px;
+  border-radius: 8px;
+}
+
+.cmd-dock-settings-toolbar {
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+
+.cmd-dock-settings-empty,
+.cmd-dock-actions-empty {
+  padding: 14px;
+  border-radius: 10px;
+}
+
+.cmd-dock-picker-search input {
+  height: 34px;
+  border-radius: 9px;
+  padding: 4px 10px;
+}
+
+.cmd-dock-picker-list {
+  gap: 4px;
+  padding: 8px 4px 0;
+}
+
+.cmd-dock-picker-item {
+  gap: 11px;
+  padding: 9px 11px;
+  margin: 0;
+  border-radius: 10px;
+}
+
+.cmd-dock-picker-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 8px;
+}
+
+.cmd-dock-about {
+  border-radius: 15px;
+  padding: 18px;
+}
+
+.cmd-dock-about-links {
+  gap: 9px;
+}
+
+.cmd-dock-about-link {
+  padding: 7px 12px;
+  border-radius: 10px;
+  gap: 7px;
+}
+
+.cmd-dock-import-modal textarea.cmd-dock-import-textarea {
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.cmd-dock-popup-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cmd-dock-popup-list::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+}
