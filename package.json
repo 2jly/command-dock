@@ -4,15 +4,39 @@
   "description": "Group any Obsidian commands and ribbon actions into lightweight, configurable sidebar categories.",
   "main": "main.js",
   "private": true,
+  "license": "MIT",
+  "author": "2jly",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2jly/command-dock.git"
+  },
+  "homepage": "https://github.com/2jly/command-dock#readme",
+  "bugs": {
+    "url": "https://github.com/2jly/command-dock/issues"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "sidebar",
+    "ribbon",
+    "commands",
+    "productivity"
+  ],
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit && node esbuild.config.mjs production",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "esbuild": "^0.25.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1",
     "obsidian": "latest",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
   }
 }
