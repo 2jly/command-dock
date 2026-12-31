@@ -15,6 +15,7 @@ export interface RendererHost {
   app: App;
   getData(): DockData;
   save(): void;
+  moveActionTo?(categoryId: string, from: number, to: number): void;
 }
 
 interface ResolvedAction {
@@ -43,6 +44,7 @@ export class DockRenderer {
   private popupTemplateCache = new Map<string, HTMLElement>();
   private anchorRects = new WeakMap<HTMLElement, DOMRect>();
   private prebuildTimer: number | null = null;
+  private dragAction: { categoryId: string; from: number } | null = null;
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -380,6 +382,9 @@ export class DockRenderer {
         const row = list.createEl("button", { cls: "cmd-dock-popup-item", attr: { type: "button" } });
         row.style.setProperty("--cmd-dock-i", String(index));
         row.dataset.cmdDockRef = action.ref;
+        row.dataset.cmdDockIndex = String(index);
+        row.draggable = true;
+        row.dataset.cmdDockCatId = category.id;
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         if (action.svg) iconEl.innerHTML = action.svg;
         else setIcon(iconEl, action.icon);
@@ -416,6 +421,53 @@ export class DockRenderer {
         if (!ok) row.classList.add("cmd-dock-popup-item-failed");
       }
       this.closePopup();
+    });
+
+    // Drag & drop reorder directly inside the category popup
+    popup.addEventListener("dragstart", (event) => {
+      const target = event.target as HTMLElement | null;
+      const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
+      if (!row) return;
+      const from = Number(row.dataset.cmdDockIndex);
+      this.dragAction = { categoryId: category.id, from };
+      this.clearHoverCloseTimer();
+      row.classList.add("cmd-dock-dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", `${category.id}:${from}`);
+      }
+    });
+    popup.addEventListener("dragover", (event) => {
+      if (!this.dragAction || this.dragAction.categoryId !== category.id) return;
+      const target = event.target as HTMLElement | null;
+      const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      popup
+        .querySelectorAll(".cmd-dock-drop-target")
+        .forEach((el) => el.classList.remove("cmd-dock-drop-target"));
+      if (row) row.classList.add("cmd-dock-drop-target");
+    });
+    popup.addEventListener("drop", (event) => {
+      const state = this.dragAction;
+      this.dragAction = null;
+      if (!state || state.categoryId !== category.id) return;
+      event.preventDefault();
+      const target = event.target as HTMLElement | null;
+      const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
+      const to = row ? Number(row.dataset.cmdDockIndex) : state.from;
+      if (Number.isFinite(to) && to !== state.from) {
+        this.host.moveActionTo?.(category.id, state.from, to);
+        this.popupTemplateCache.delete(category.id);
+        this.popupCache.delete(category.id);
+        this.closePopup();
+      }
+    });
+    popup.addEventListener("dragend", () => {
+      this.dragAction = null;
+      popup
+        .querySelectorAll(".cmd-dock-popup-item")
+        .forEach((el) => el.classList.remove("cmd-dock-dragging", "cmd-dock-drop-target"));
     });
 
     document.body.appendChild(popup);
@@ -510,7 +562,7 @@ export class DockRenderer {
     this.clearHoverCloseTimer();
     this.hoverCloseTimer = window.setTimeout(() => {
       this.hoverCloseTimer = null;
-      if (!this.popupEl) return;
+      if (!this.popupEl || this.dragAction) return;
       if (this.popupEl.matches(":hover") || this.popupAnchor?.matches(":hover")) return;
       this.closePopup();
     }, 120);

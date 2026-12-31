@@ -544,6 +544,16 @@
   box-shadow: inset 0 2px 0 var(--interactive-accent);
 }
 
+.cmd-dock-popup-item.cmd-dock-dragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+
+.cmd-dock-popup-item.cmd-dock-drop-target {
+  border-color: var(--interactive-accent) !important;
+  box-shadow: inset 0 2px 0 var(--interactive-accent);
+}
+
 .cmd-dock-action-meta {
   display: flex;
   flex-direction: column;

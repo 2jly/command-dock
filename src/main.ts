@@ -18,6 +18,7 @@ export default class CommandDockPlugin extends Plugin {
       app: this.app,
       getData: () => this.data,
       save: () => this.save(),
+      moveActionTo: (categoryId, from, to) => this.moveActionTo(categoryId, from, to),
     });
 
     this.addSettingTab(new CommandDockSettingTab(this.app, this as any));
