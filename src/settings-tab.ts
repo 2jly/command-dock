@@ -95,6 +95,16 @@ export class CommandDockSettingTab extends PluginSettingTab {
           this.host.refreshRenderer();
         })
       );
+    new Setting(containerEl)
+      .setName("Ouvrir les catégories au survol")
+      .setDesc("Passer la souris sur un bouton de catégorie ouvre le popup après un court délai. Désactivé : le popup s'ouvre au clic.")
+      .addToggle((toggle) =>
+        toggle.setValue(data.settings.openOnHover).onChange((value) => {
+          data.settings.openOnHover = value;
+          this.host.save();
+          this.host.refreshRenderer();
+        })
+      );
   }
 
   private renderCategories(containerEl: HTMLElement): void {

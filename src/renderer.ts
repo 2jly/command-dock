@@ -1,5 +1,5 @@
 import { App, setIcon } from "obsidian";
-import { DockData, Category } from "./types";
+import { DockData, Category, ActionRef } from "./types";
 import { Scheduler } from "./scheduler";
 import { executeAction, normalizeName, resolveActionIcon, resolveActionLabel } from "./actions";
 
@@ -18,6 +18,8 @@ export class DockRenderer {
   private popupEl: HTMLElement | null = null;
   private popupAnchor: HTMLElement | null = null;
   private suppressObserver = 0;
+  private hoverOpenTimer: number | null = null;
+  private hoverCloseTimer: number | null = null;
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 60);
@@ -53,6 +55,7 @@ export class DockRenderer {
     this.scheduler.cancel();
     this.observer?.disconnect();
     this.observer = null;
+    this.clearHoverTimers();
     this.closePopup();
     this.clearButtons();
     this.unhideSources();
@@ -69,7 +72,7 @@ export class DockRenderer {
     if (el.classList?.contains("side-dock-ribbon-action") || el.classList?.contains("workspace-ribbon-action")) {
       return true;
     }
-    if (el.classList?.contains("workspace-ribbon")) return true;
+    if (el.classList?.contains("workspace-ribbon") || el.classList?.contains("side-dock-actions")) return true;
     if (el.querySelector?.(".side-dock-ribbon-action, .workspace-ribbon-action, .workspace-ribbon")) return true;
     return false;
   }
@@ -82,12 +85,15 @@ export class DockRenderer {
     );
   }
 
-  private getRibbon(side: "left" | "right"): HTMLElement | null {
+  /** Returns the scrolling actions container of the requested ribbon side. */
+  private getRibbonActionsContainer(side: "left" | "right"): HTMLElement | null {
     const ribbons = Array.from(document.querySelectorAll<HTMLElement>(".workspace-ribbon"));
-    for (const el of ribbons) {
-      const isRight = el.classList.contains("mod-right") || el.classList.contains("mod-secondary");
-      if (side === "right" && isRight) return el;
-      if (side === "left" && !isRight) return el;
+    for (const ribbon of ribbons) {
+      const isRight = ribbon.classList.contains("mod-right") || ribbon.classList.contains("mod-secondary");
+      if (side === "right" && !isRight) continue;
+      if (side === "left" && isRight) continue;
+      const actions = ribbon.querySelector<HTMLElement>(":scope > .side-dock-actions");
+      return actions ?? ribbon;
     }
     return null;
   }
@@ -111,15 +117,18 @@ export class DockRenderer {
       if (!data.settings.enabled || data.categories.length === 0) return;
 
       const categories = [...data.categories].sort((a, b) => a.order - b.order);
-
-      if (data.settings.hideAssignedIcons) {
-        this.hideAssignedSources(data.categories);
-      }
+      const anchors = data.settings.hideAssignedIcons ? this.hideAndLocateSources(categories) : new Map<string, HTMLElement>();
 
       for (const category of categories) {
-        const ribbon = this.getRibbon(category.side);
-        if (!ribbon) continue;
-        ribbon.appendChild(this.createGroupButton(category));
+        const container = this.getRibbonActionsContainer(category.side);
+        if (!container) continue;
+        const btn = this.createGroupButton(category);
+        const anchor = anchors.get(category.id);
+        if (anchor && anchor.parentElement === container && anchor !== btn) {
+          container.insertBefore(btn, anchor);
+        } else {
+          container.appendChild(btn);
+        }
       }
     } catch (e) {
       console.error("Command Dock: apply failed", e);
@@ -150,45 +159,63 @@ export class DockRenderer {
         open(event);
       }
     });
+    btn.addEventListener("mouseenter", () => {
+      if (!this.host.getData().settings.openOnHover) return;
+      this.clearHoverCloseTimer();
+      this.clearHoverOpenTimer();
+      this.hoverOpenTimer = window.setTimeout(() => {
+        this.hoverOpenTimer = null;
+        if (!btn.isConnected || !this.host.getData().settings.openOnHover) return;
+        if (this.popupEl && this.popupAnchor === btn) return;
+        this.openPopup(category.id, btn);
+      }, 120);
+    });
+    btn.addEventListener("mouseleave", () => {
+      this.clearHoverOpenTimer();
+      this.scheduleHoverClose();
+    });
     return btn;
   }
 
-  private hideAssignedSources(categories: Category[]): void {
-    const assignedRibbonLabels = new Set<string>();
-    const assignedCommands = new Set<string>();
-    const assignedCommandNames = new Set<string>();
+  /**
+   * Hides original ribbon buttons assigned to categories and returns, for each
+   * category, the element where its group button should be inserted (the first
+   * assigned source element) so the ribbon keeps its original arrangement.
+   */
+  private hideAndLocateSources(categories: Category[]): Map<string, HTMLElement> {
+    const anchors = new Map<string, HTMLElement>();
+    const ribbonElements = this.ribbonElements();
 
-    for (const category of categories) {
-      for (const action of category.actions) {
-        if (action.ref.startsWith("ribbon:")) {
-          assignedRibbonLabels.add(action.ref.slice("ribbon:".length));
-          if (action.alias) assignedRibbonLabels.add(action.alias);
-        } else if (action.ref.startsWith("command:")) {
-          const id = action.ref.slice("command:".length);
-          assignedCommands.add(id);
-          const name = resolveActionLabel(this.host.app, action.ref, action.alias);
-          if (name) assignedCommandNames.add(normalizeName(name));
-        }
-      }
-    }
-
-    for (const el of this.ribbonElements()) {
-      if (el.classList.contains(GROUP_CLASS)) continue;
+    const matches = (el: HTMLElement, action: ActionRef): boolean => {
       const label = el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "";
       const dataAction = el.getAttribute("data-action-id") || el.getAttribute("data-command-id") || "";
-      const normalizedLabel = normalizeName(label);
-      const matchesRibbon = label && assignedRibbonLabels.has(label);
-      const matchesCommandName =
-        normalizedLabel && assignedCommandNames.size > 0 && assignedCommandNames.has(normalizedLabel);
-      const matchesDataAction =
-        dataAction &&
-        (assignedCommands.has(dataAction) ||
-          assignedCommands.has(dataAction.replace(/^cmd:/, "")) ||
-          assignedCommandNames.has(normalizeName(dataAction)));
-      if (matchesRibbon || matchesCommandName || matchesDataAction) {
-        el.classList.add(HIDDEN_SOURCE_CLASS);
+      if (action.ref.startsWith("ribbon:")) {
+        const target = action.ref.slice("ribbon:".length);
+        return label === target || (!!action.alias && label === action.alias);
       }
+      if (action.ref.startsWith("command:")) {
+        const id = action.ref.slice("command:".length);
+        if (dataAction && (dataAction === id || dataAction === `cmd:${id}`)) return true;
+        const actionName = normalizeName(resolveActionLabel(this.host.app, action.ref, action.alias));
+        return !!actionName && normalizeName(label) === actionName;
+      }
+      return false;
+    };
+
+    for (const el of ribbonElements) {
+      if (el.classList.contains(GROUP_CLASS)) continue;
+      let owner: Category | null = null;
+      for (const category of categories) {
+        if (category.actions.some((action) => matches(el, action))) {
+          owner = category;
+          break;
+        }
+      }
+      if (!owner) continue;
+      el.classList.add(HIDDEN_SOURCE_CLASS);
+      if (!anchors.has(owner.id)) anchors.set(owner.id, el);
     }
+    return anchors;
   }
 
   private togglePopup(categoryId: string, anchor: HTMLElement): void {
@@ -218,14 +245,15 @@ export class DockRenderer {
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         const icon = resolveActionIcon(this.host.app, actionRef.ref);
         setIcon(iconEl, icon || "terminal");
-        row.createSpan({ cls: "cmd-dock-popup-label", text: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias) });
+        row.createSpan({
+          cls: "cmd-dock-popup-label",
+          text: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
+        });
         row.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
           const ok = executeAction(this.host.app, actionRef.ref);
-          if (!ok) {
-            row.classList.add("cmd-dock-popup-item-failed");
-          }
+          if (!ok) row.classList.add("cmd-dock-popup-item-failed");
           this.closePopup();
         });
       }
@@ -236,12 +264,21 @@ export class DockRenderer {
     this.popupAnchor = anchor;
     this.positionPopup(popup, anchor, category.side);
 
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (popup.contains(target) || anchor.contains(target)) return;
-      this.closePopup();
-    };
+    const onPopupEnter = () => this.clearHoverCloseTimer();
+    const onPopupLeave = () => this.scheduleHoverClose();
+    popup.addEventListener("mouseenter", onPopupEnter);
+    popup.addEventListener("mouseleave", onPopupLeave);
+
+    let onPointerDown: ((event: PointerEvent) => void) | null = null;
+    if (data.settings.closeOnOutsideClick) {
+      onPointerDown = (event: PointerEvent) => {
+        const target = event.target as Node | null;
+        if (!target) return;
+        if (popup.contains(target) || anchor.contains(target)) return;
+        this.closePopup();
+      };
+      document.addEventListener("pointerdown", onPointerDown, true);
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -249,11 +286,11 @@ export class DockRenderer {
         anchor.focus();
       }
     };
-    document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown, true);
-    // Store cleanup on element for closePopup
     (popup as any)._cmdDockCleanup = () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
+      popup.removeEventListener("mouseenter", onPopupEnter);
+      popup.removeEventListener("mouseleave", onPopupLeave);
+      if (onPointerDown) document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
     };
     const first = popup.querySelector<HTMLElement>(".cmd-dock-popup-item");
@@ -277,7 +314,41 @@ export class DockRenderer {
     popup.style.top = `${Math.round(top)}px`;
   }
 
+  private scheduleHoverClose(): void {
+    if (!this.host.getData().settings.openOnHover) return;
+    this.clearHoverCloseTimer();
+    this.hoverCloseTimer = window.setTimeout(() => {
+      this.hoverCloseTimer = null;
+      if (!this.popupEl) return;
+      if (this.popupEl.matches(":hover") || this.popupAnchor?.matches(":hover")) return;
+      this.closePopup();
+    }, 260);
+  }
+
+  private clearHoverOpenTimer(): void {
+    if (this.hoverOpenTimer !== null) {
+      window.clearTimeout(this.hoverOpenTimer);
+      this.hoverOpenTimer = null;
+    }
+  }
+
+  private clearHoverCloseTimer(): void {
+    if (this.hoverCloseTimer !== null) {
+      window.clearTimeout(this.hoverCloseTimer);
+      this.hoverCloseTimer = null;
+    }
+  }
+
+  private clearHoverTimers(): void {
+    this.clearHoverOpenTimer();
+    this.clearHoverCloseTimer();
+  }
+
   private closePopup(): void {
+    if (this.hoverOpenTimer !== null) {
+      window.clearTimeout(this.hoverOpenTimer);
+      this.hoverOpenTimer = null;
+    }
     if (!this.popupEl) return;
     const cleanup = (this.popupEl as any)._cmdDockCleanup;
     if (typeof cleanup === "function") cleanup();

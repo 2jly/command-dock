@@ -23,6 +23,7 @@ export interface DockSettings {
   enabled: boolean;
   hideAssignedIcons: boolean;
   closeOnOutsideClick: boolean;
+  openOnHover: boolean;
 }
 
 export interface DockData {
@@ -37,6 +38,7 @@ export const DEFAULT_SETTINGS: DockSettings = {
   enabled: true,
   hideAssignedIcons: true,
   closeOnOutsideClick: true,
+  openOnHover: false,
 };
 
 export function normalizeData(raw: unknown): DockData {
@@ -51,6 +53,10 @@ export function normalizeData(raw: unknown): DockData {
       typeof input.settings?.closeOnOutsideClick === "boolean"
         ? input.settings.closeOnOutsideClick
         : DEFAULT_SETTINGS.closeOnOutsideClick,
+    openOnHover:
+      typeof input.settings?.openOnHover === "boolean"
+        ? input.settings.openOnHover
+        : DEFAULT_SETTINGS.openOnHover,
   };
 
   const categories: Category[] = Array.isArray(input.categories)
