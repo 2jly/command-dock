@@ -1,6 +1,6 @@
 import { App, Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { DockData, Category, normalizeData } from "./types";
-import { resolveActionIcon, resolveActionLabel, resolveActionSource } from "./actions";
+import { resolveActionIcon, resolveActionLabel, resolveActionSource, resolveActionSvg } from "./actions";
 import { ActionPickerModal } from "./picker";
 
 export interface SettingsHost {
@@ -233,8 +233,19 @@ export class CommandDockSettingTab extends PluginSettingTab {
         row.setAttribute("title", action.ref);
         row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
         const actionIcon = row.createSpan({ cls: "cmd-dock-action-icon" });
-        const resolvedIcon = action.icon?.trim() || resolveActionIcon(this.app, action.ref) || "terminal";
-        setIcon(actionIcon, resolvedIcon);
+        const overrideIcon = action.icon?.trim();
+        const resolvedIcon = overrideIcon || resolveActionIcon(this.app, action.ref);
+        const renderActionIcon = (iconName?: string) => {
+          actionIcon.empty();
+          if (iconName) {
+            setIcon(actionIcon, iconName);
+            return;
+          }
+          const svg = resolveActionSvg(this.app, action.ref);
+          if (svg) actionIcon.innerHTML = svg;
+          else setIcon(actionIcon, "terminal");
+        };
+        renderActionIcon(resolvedIcon);
         const metaWrap = row.createDiv({ cls: "cmd-dock-action-meta" });
         const label = resolveActionLabel(this.app, action.ref, action.alias);
         metaWrap.createSpan({ cls: "cmd-dock-action-label", text: label });
@@ -253,8 +264,7 @@ export class CommandDockSettingTab extends PluginSettingTab {
         iconInput.addEventListener("input", () => {
           action.icon = iconInput.value.trim() || undefined;
           const nextIcon = action.icon || resolveActionIcon(this.app, action.ref) || "terminal";
-          actionIcon.empty();
-          setIcon(actionIcon, nextIcon);
+          renderActionIcon(nextIcon);
           iconInput.placeholder = nextIcon;
           this.host.save();
           this.host.refreshRenderer();

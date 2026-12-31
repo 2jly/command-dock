@@ -1,7 +1,14 @@
 import { App, setIcon } from "obsidian";
 import { DockData, Category, ActionRef } from "./types";
 import { Scheduler } from "./scheduler";
-import { executeAction, normalizeName, resolveActionIcon, resolveActionLabel, resolveActionSource } from "./actions";
+import {
+  executeAction,
+  normalizeName,
+  resolveActionIcon,
+  resolveActionLabel,
+  resolveActionSource,
+  resolveActionSvg,
+} from "./actions";
 
 export interface RendererHost {
   app: App;
@@ -14,6 +21,7 @@ interface ResolvedAction {
   alias?: string;
   label: string;
   icon: string;
+  svg?: string;
   source: string;
 }
 
@@ -368,7 +376,8 @@ export class DockRenderer {
         row.style.setProperty("--cmd-dock-i", String(index));
         row.dataset.cmdDockRef = action.ref;
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
-        setIcon(iconEl, action.icon);
+        if (action.svg) iconEl.innerHTML = action.svg;
+        else setIcon(iconEl, action.icon);
         const textWrap = row.createSpan({ cls: "cmd-dock-popup-text" });
         textWrap.createSpan({ cls: "cmd-dock-popup-label", text: action.label });
         if (action.source) textWrap.createSpan({ cls: "cmd-dock-popup-source", text: action.source });
@@ -446,13 +455,19 @@ export class DockRenderer {
   private getResolvedActions(category: Category): ResolvedAction[] {
     const cached = this.popupCache.get(category.id);
     if (cached) return cached;
-    const resolved = category.actions.map((actionRef) => ({
-      ref: actionRef.ref,
-      alias: actionRef.alias,
-      label: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
-      icon: actionRef.icon?.trim() || resolveActionIcon(this.host.app, actionRef.ref) || "terminal",
-      source: resolveActionSource(this.host.app, actionRef.ref),
-    }));
+    const resolved = category.actions.map((actionRef) => {
+      const override = actionRef.icon?.trim();
+      const lucide = override || resolveActionIcon(this.host.app, actionRef.ref);
+      const svg = lucide ? undefined : resolveActionSvg(this.host.app, actionRef.ref);
+      return {
+        ref: actionRef.ref,
+        alias: actionRef.alias,
+        label: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
+        icon: lucide || "terminal",
+        svg,
+        source: resolveActionSource(this.host.app, actionRef.ref),
+      };
+    });
     this.popupCache.set(category.id, resolved);
     return resolved;
   }

@@ -208,6 +208,29 @@ export function resolveActionSource(app: App, ref: string): string {
   return "";
 }
 
+/** Raw SVG markup of the original ribbon icon, for icons that are not Lucide. */
+export function resolveActionSvg(app: App, ref: string): string | undefined {
+  let label = "";
+  if (ref.startsWith("ribbon:")) {
+    label = ref.slice("ribbon:".length);
+  } else if (ref.startsWith("command:")) {
+    label = commandName(app, ref.slice("command:".length));
+  }
+  if (!label) return undefined;
+  const normalized = normalizeName(label);
+  const selector =
+    ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action";
+  const match = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
+    (el) =>
+      !el.classList.contains("cmd-dock-group-btn") &&
+      (el.getAttribute("aria-label") === label ||
+        el.getAttribute("data-original-label") === label ||
+        normalizeName(el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "") === normalized)
+  );
+  const svg = match?.querySelector("svg");
+  return svg ? svg.outerHTML : undefined;
+}
+
 /** Resolve Lucide icon for an action ref, if available. */
 export function resolveActionIcon(app: App, ref: string): string | undefined {
   if (ref.startsWith("command:")) {
