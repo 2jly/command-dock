@@ -152,16 +152,32 @@ export class DockRenderer {
 
       const anchors = data.settings.hideAssignedIcons ? this.hideAndLocateSources(categories) : new Map<string, HTMLElement>();
 
-      for (const category of categories) {
-        const container = this.getRibbonActionsContainer(category.side);
+      // Keep the ribbon's distributed layout: categories are assigned to the
+      // available anchor slots in their configured `order`, so changing the
+      // order in settings moves the icons instead of snapping them back.
+      for (const side of ["left", "right"] as const) {
+        const container = this.getRibbonActionsContainer(side);
         if (!container) continue;
-        const btn = this.createGroupButton(category);
-        const anchor = anchors.get(category.id);
-        if (anchor && anchor.parentElement === container && anchor !== btn) {
-          container.insertBefore(btn, anchor);
-        } else {
-          container.appendChild(btn);
+        const sideCategories = categories.filter((c) => c.side === side).sort((a, b) => a.order - b.order);
+        if (sideCategories.length === 0) continue;
+        const children = Array.from(container.children);
+        const uniqueAnchors = new Set<HTMLElement>();
+        for (const category of sideCategories) {
+          const anchor = anchors.get(category.id);
+          if (anchor && anchor.parentElement === container) uniqueAnchors.add(anchor);
         }
+        const slotAnchors = Array.from(uniqueAnchors).sort(
+          (a, b) => children.indexOf(a) - children.indexOf(b)
+        );
+        sideCategories.forEach((category, index) => {
+          const btn = this.createGroupButton(category);
+          const anchor = slotAnchors[index];
+          if (anchor && anchor.parentElement === container) {
+            container.insertBefore(btn, anchor);
+          } else {
+            container.appendChild(btn);
+          }
+        });
       }
       this.observeContainers();
     } catch (e) {
