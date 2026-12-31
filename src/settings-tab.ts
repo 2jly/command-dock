@@ -1,6 +1,6 @@
 import { App, Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { DockData, Category, normalizeData } from "./types";
-import { resolveActionLabel } from "./actions";
+import { resolveActionIcon, resolveActionLabel } from "./actions";
 import { ActionPickerModal } from "./picker";
 
 export interface SettingsHost {
@@ -135,11 +135,17 @@ export class CommandDockSettingTab extends PluginSettingTab {
     const data = this.host.data;
     const card = containerEl.createDiv({ cls: "cmd-dock-cat-card" });
     card.dataset.cmdDockCat = category.id;
+    if (category.color) card.style.setProperty("--cmd-dock-cat-color", category.color);
 
     const header = card.createDiv({ cls: "cmd-dock-cat-header" });
     const preview = header.createDiv({ cls: "cmd-dock-cat-preview" });
     if (category.color) preview.style.color = category.color;
     setIcon(preview, category.icon?.trim() || "layers");
+    header.createSpan({
+      cls: "cmd-dock-cat-count",
+      text: `${category.actions.length}`,
+      attr: { title: `${category.actions.length} action(s)` },
+    });
 
     const nameInput = header.createEl("input", {
       type: "text",
@@ -176,6 +182,8 @@ export class CommandDockSettingTab extends PluginSettingTab {
     colorInput.addEventListener("input", () => {
       category.color = colorInput.value.trim();
       preview.style.color = category.color;
+      if (category.color) card.style.setProperty("--cmd-dock-cat-color", category.color);
+      else card.style.removeProperty("--cmd-dock-cat-color");
       this.host.save();
       this.host.refreshRenderer();
     });
@@ -222,6 +230,9 @@ export class CommandDockSettingTab extends PluginSettingTab {
     } else {
       category.actions.forEach((action, index) => {
         const row = actionsWrap.createDiv({ cls: "cmd-dock-action-row" });
+        row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
+        const actionIcon = row.createSpan({ cls: "cmd-dock-action-icon" });
+        setIcon(actionIcon, resolveActionIcon(this.app, action.ref) || "terminal");
         const label = resolveActionLabel(this.app, action.ref, action.alias);
         row.createSpan({ cls: "cmd-dock-action-label", text: label });
         row.createSpan({ cls: "cmd-dock-action-ref", text: action.ref });

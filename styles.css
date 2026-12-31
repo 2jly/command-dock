@@ -301,8 +301,10 @@
 }
 
 .cmd-dock-cat-card {
+  --cmd-dock-cat-color: var(--interactive-accent);
   background: var(--background-secondary);
   border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--cmd-dock-cat-color);
   border-radius: 12px;
   padding: 14px;
   margin-bottom: 14px;
@@ -344,13 +346,28 @@
   align-items: center;
   justify-content: center;
   border-radius: 9px;
-  background: var(--background-modifier-hover);
-  color: var(--text-muted);
+  background: color-mix(in srgb, var(--cmd-dock-cat-color) 14%, transparent);
+  color: var(--cmd-dock-cat-color);
 }
 
 .cmd-dock-cat-preview .svg-icon {
   width: 17px;
   height: 17px;
+}
+
+.cmd-dock-cat-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold, 600);
+  margin-right: 4px;
 }
 
 .cmd-dock-cat-header input[type="text"] {
@@ -420,14 +437,52 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: 5px 7px;
+  border-radius: 7px;
   font-size: var(--font-ui-small);
   transition: background-color 100ms ease;
 }
 
 .cmd-dock-action-row:hover {
   background: var(--background-modifier-hover);
+}
+
+.cmd-dock-action-index {
+  flex: 0 0 16px;
+  text-align: right;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmd-dock-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 6px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+}
+
+.cmd-dock-action-icon .svg-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.cmd-dock-action-row:hover .cmd-dock-action-icon {
+  color: var(--cmd-dock-cat-color);
+}
+
+.cmd-dock-action-btns {
+  opacity: 0.55;
+  transition: opacity 100ms ease;
+}
+
+.cmd-dock-action-row:hover .cmd-dock-action-btns {
+  opacity: 1;
 }
 
 .cmd-dock-action-label {
@@ -454,7 +509,17 @@
 
 .cmd-dock-add-action {
   margin-top: 10px;
+  width: 100%;
   font-size: var(--font-ui-small);
+  border-style: dashed;
+  color: var(--text-muted);
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.cmd-dock-add-action:hover {
+  color: var(--text-normal);
+  border-color: var(--cmd-dock-cat-color);
+  background: color-mix(in srgb, var(--cmd-dock-cat-color) 8%, transparent);
 }
 
 /* --- Picker modal --- */
