@@ -44,6 +44,28 @@ const CORE_IDS = new Set([
   "sync",
 ]);
 
+export function extractIconName(el: Element): string | undefined {
+  const svg = el.querySelector("svg");
+  if (!svg) return undefined;
+  for (const cls of Array.from(svg.classList)) {
+    if (cls.startsWith("lucide-")) return cls.slice("lucide-".length);
+  }
+  const dataIcon = svg.getAttribute("data-icon");
+  return dataIcon || undefined;
+}
+
+export function ribbonIconForLabel(label: string): string | undefined {
+  const selector =
+    ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action";
+  const elements = Array.from(document.querySelectorAll<HTMLElement>(selector));
+  const match = elements.find(
+    (el) =>
+      !el.classList.contains("cmd-dock-group-btn") &&
+      (el.getAttribute("aria-label") === label || el.getAttribute("data-original-label") === label)
+  );
+  return match ? extractIconName(match) : undefined;
+}
+
 export function normalizeName(value: string): string {
   return value
     .normalize("NFD")
@@ -92,7 +114,7 @@ export function collectActions(app: App, ownerId: string): DockAction[] {
     return p !== 0 ? p : a.name.localeCompare(b.name, "fr");
   });
 
-  const ribbonLabels = new Set<string>();
+  const ribbonLabels = new Map<string, string | undefined>();
   document
     .querySelectorAll(
       ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action"
@@ -103,17 +125,18 @@ export function collectActions(app: App, ownerId: string): DockAction[] {
       if (!label) return;
       const trimmed = label.trim();
       if (!trimmed || ribbonLabels.has(trimmed)) return;
-      ribbonLabels.add(trimmed);
+      ribbonLabels.set(trimmed, extractIconName(el));
     });
 
   const ribbonActions: DockAction[] = [];
-  ribbonLabels.forEach((label) => {
+  ribbonLabels.forEach((icon, label) => {
     const ref = `ribbon:${label}`;
     if (seen.has(ref)) return;
     seen.add(ref);
     ribbonActions.push({
       ref,
       name: label,
+      icon,
       pluginId: "ribbon",
       pluginLabel: "Ruban",
       kind: "ribbon",
@@ -188,7 +211,25 @@ export function resolveActionSource(app: App, ref: string): string {
 /** Resolve Lucide icon for an action ref, if available. */
 export function resolveActionIcon(app: App, ref: string): string | undefined {
   if (ref.startsWith("command:")) {
-    return (getCommand(app, ref.slice("command:".length)) as any)?.icon;
+    const id = ref.slice("command:".length);
+    const icon = (getCommand(app, id) as any)?.icon;
+    if (icon) return String(icon).replace(/^lucide-/, "");
+    const name = commandName(app, id);
+    if (name) {
+      const normalized = normalizeName(name);
+      const selector =
+        ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action";
+      const match = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
+        (el) =>
+          !el.classList.contains("cmd-dock-group-btn") &&
+          normalizeName(el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "") === normalized
+      );
+      if (match) return extractIconName(match);
+    }
+    return undefined;
+  }
+  if (ref.startsWith("ribbon:")) {
+    return ribbonIconForLabel(ref.slice("ribbon:".length));
   }
   return undefined;
 }

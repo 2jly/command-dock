@@ -861,6 +861,16 @@
   border-radius: 7px;
 }
 
+.cmd-dock-action-icon-input {
+  width: 92px;
+  height: 24px;
+  padding: 1px 6px;
+  font-size: var(--font-ui-smaller);
+  border-radius: 6px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
 .cmd-dock-action-icon .svg-icon {
   width: 14px;
   height: 14px;

@@ -172,7 +172,7 @@ export class DockRenderer {
       const signature = JSON.stringify({
         enabled: data.settings.enabled,
         hide: data.settings.hideAssignedIcons,
-        cats: categories.map((c) => [c.id, c.name, c.icon, c.color, c.side, c.order, c.actions.map((a) => [a.ref, a.alias || ""])]),
+        cats: categories.map((c) => [c.id, c.name, c.icon, c.color, c.side, c.order, c.actions.map((a) => [a.ref, a.alias || "", a.icon || ""])]),
       }) + "|" + ribbonSignature;
 
       const existingButtons = document.querySelectorAll<HTMLElement>(`.${GROUP_CLASS}`);
@@ -450,7 +450,7 @@ export class DockRenderer {
       ref: actionRef.ref,
       alias: actionRef.alias,
       label: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
-      icon: resolveActionIcon(this.host.app, actionRef.ref) || "terminal",
+      icon: actionRef.icon?.trim() || resolveActionIcon(this.host.app, actionRef.ref) || "terminal",
       source: resolveActionSource(this.host.app, actionRef.ref),
     }));
     this.popupCache.set(category.id, resolved);

@@ -233,7 +233,8 @@ export class CommandDockSettingTab extends PluginSettingTab {
         row.setAttribute("title", action.ref);
         row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
         const actionIcon = row.createSpan({ cls: "cmd-dock-action-icon" });
-        setIcon(actionIcon, resolveActionIcon(this.app, action.ref) || "terminal");
+        const resolvedIcon = action.icon?.trim() || resolveActionIcon(this.app, action.ref) || "terminal";
+        setIcon(actionIcon, resolvedIcon);
         const metaWrap = row.createDiv({ cls: "cmd-dock-action-meta" });
         const label = resolveActionLabel(this.app, action.ref, action.alias);
         metaWrap.createSpan({ cls: "cmd-dock-action-label", text: label });
@@ -242,6 +243,21 @@ export class CommandDockSettingTab extends PluginSettingTab {
         metaWrap.createSpan({
           cls: "cmd-dock-action-ref",
           text: source ? `${source} · ${refShort}` : refShort,
+        });
+        const iconInput = row.createEl("input", {
+          type: "text",
+          cls: "cmd-dock-action-icon-input",
+          attr: { placeholder: resolvedIcon, title: "Icône personnalisée (nom Lucide, ex: calendar) — vide = icône d'origine", "aria-label": "Icône de l'action" },
+        });
+        iconInput.value = action.icon || "";
+        iconInput.addEventListener("input", () => {
+          action.icon = iconInput.value.trim() || undefined;
+          const nextIcon = action.icon || resolveActionIcon(this.app, action.ref) || "terminal";
+          actionIcon.empty();
+          setIcon(actionIcon, nextIcon);
+          iconInput.placeholder = nextIcon;
+          this.host.save();
+          this.host.refreshRenderer();
         });
         const rowBtns = row.createDiv({ cls: "cmd-dock-action-btns" });
         const mk = (name: string, iconName: string, fn: () => void, extra = "") => {

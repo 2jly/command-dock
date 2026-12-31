@@ -5,6 +5,8 @@ export interface ActionRef {
   ref: string;
   /** Optional stable alias used when the original id changes */
   alias?: string;
+  /** Optional custom Lucide icon name overriding the default icon */
+  icon?: string;
 }
 
 export interface Category {
@@ -75,6 +77,7 @@ export function normalizeData(raw: unknown): DockData {
                 .map((a) => ({
                   ref: a.ref,
                   ...(typeof a.alias === "string" && a.alias ? { alias: a.alias } : {}),
+                  ...(typeof a.icon === "string" && a.icon ? { icon: a.icon } : {}),
                 }))
             : [],
         }))
