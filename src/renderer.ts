@@ -16,6 +16,7 @@ export interface RendererHost {
   getData(): DockData;
   save(): void;
   moveActionTo?(categoryId: string, from: number, to: number): void;
+  moveCategoryTo?(fromId: string, toId: string, after: boolean): void;
 }
 
 interface ResolvedAction {
@@ -45,6 +46,7 @@ export class DockRenderer {
   private anchorRects = new WeakMap<HTMLElement, DOMRect>();
   private prebuildTimer: number | null = null;
   private dragAction: { categoryId: string; from: number } | null = null;
+  private dragCategory: { id: string } | null = null;
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -268,6 +270,7 @@ export class DockRenderer {
     // No aria-label: Obsidian would show its native tooltip in addition to our popup header.
     btn.dataset.cmdDockLabel = category.name || "Command Dock";
     btn.dataset.cmdDockCat = category.id;
+    btn.draggable = true;
     if (category.color) {
       btn.style.color = category.color;
       btn.style.setProperty("--cmd-dock-accent", category.color);
@@ -300,6 +303,44 @@ export class DockRenderer {
     btn.addEventListener("mouseleave", () => {
       this.clearHoverOpenTimer();
       this.scheduleHoverClose();
+    });
+    btn.addEventListener("dragstart", (event) => {
+      this.dragCategory = { id: category.id };
+      this.closePopup();
+      this.clearHoverTimers();
+      btn.classList.add("cmd-dock-dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", category.id);
+      }
+    });
+    btn.addEventListener("dragover", (event) => {
+      if (!this.dragCategory || this.dragCategory.id === category.id) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      const rect = btn.getBoundingClientRect();
+      const after = event.clientY > rect.top + rect.height / 2;
+      btn.classList.toggle("cmd-dock-drop-after", after);
+      btn.classList.toggle("cmd-dock-drop-before", !after);
+    });
+    btn.addEventListener("dragleave", () => {
+      btn.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after");
+    });
+    btn.addEventListener("drop", (event) => {
+      event.preventDefault();
+      btn.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after");
+      const dragged = this.dragCategory;
+      this.dragCategory = null;
+      if (!dragged || dragged.id === category.id) return;
+      const rect = btn.getBoundingClientRect();
+      const after = event.clientY > rect.top + rect.height / 2;
+      this.host.moveCategoryTo?.(dragged.id, category.id, after);
+    });
+    btn.addEventListener("dragend", () => {
+      this.dragCategory = null;
+      document
+        .querySelectorAll(".cmd-dock-group-btn")
+        .forEach((el) => el.classList.remove("cmd-dock-dragging", "cmd-dock-drop-before", "cmd-dock-drop-after"));
     });
     return btn;
   }

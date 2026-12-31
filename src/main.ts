@@ -19,6 +19,7 @@ export default class CommandDockPlugin extends Plugin {
       getData: () => this.data,
       save: () => this.save(),
       moveActionTo: (categoryId, from, to) => this.moveActionTo(categoryId, from, to),
+      moveCategoryTo: (fromId, toId, after) => this.moveCategoryTo(fromId, toId, after),
     });
 
     this.addSettingTab(new CommandDockSettingTab(this.app, this as any));
@@ -69,6 +70,21 @@ export default class CommandDockPlugin extends Plugin {
   deleteCategory(id: string): void {
     this.data.categories = this.data.categories.filter((c) => c.id !== id);
     this.reindexCategories();
+    this.save();
+    this.refreshRenderer();
+  }
+
+  moveCategoryTo(fromId: string, toId: string, after: boolean): void {
+    if (fromId === toId) return;
+    const sorted = [...this.data.categories].sort((a, b) => a.order - b.order);
+    const fromIndex = sorted.findIndex((c) => c.id === fromId);
+    if (fromIndex < 0) return;
+    const [moved] = sorted.splice(fromIndex, 1);
+    let targetIndex = sorted.findIndex((c) => c.id === toId);
+    if (targetIndex < 0) return;
+    if (after) targetIndex += 1;
+    sorted.splice(targetIndex, 0, moved);
+    sorted.forEach((c, i) => (c.order = i));
     this.save();
     this.refreshRenderer();
   }
