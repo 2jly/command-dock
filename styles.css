@@ -1,0 +1,318 @@
+/* Command Dock — scoped styles, minimal */
+.cmd-dock-hidden-source {
+  display: none !important;
+}
+
+.cmd-dock-popup {
+  position: fixed;
+  z-index: 1000;
+  min-width: 230px;
+  max-width: 420px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-s, 0 4px 16px rgba(0, 0, 0, 0.25));
+}
+
+.cmd-dock-popup-title {
+  padding: 6px 8px 8px;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--background-modifier-border);
+  margin-bottom: 4px;
+}
+
+.cmd-dock-popup-empty {
+  padding: 10px 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-popup-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-normal);
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--font-ui-small);
+  box-shadow: none;
+}
+
+.cmd-dock-popup-item:hover,
+.cmd-dock-popup-item:focus-visible {
+  background: var(--background-modifier-hover);
+  outline: none;
+}
+
+.cmd-dock-popup-item-failed {
+  color: var(--text-error);
+}
+
+.cmd-dock-popup-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.cmd-dock-popup-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings */
+.cmd-dock-settings-intro {
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.cmd-dock-settings-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+
+.cmd-dock-settings-empty,
+.cmd-dock-actions-empty {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  padding: 8px 0;
+}
+
+.cmd-dock-cat-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.cmd-dock-cat-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cmd-dock-cat-preview {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.cmd-dock-cat-header input[type="text"] {
+  height: 28px;
+  padding: 2px 6px;
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-cat-name {
+  flex: 1 1 150px;
+  min-width: 120px;
+}
+
+.cmd-dock-cat-icon {
+  flex: 1 1 130px;
+  min-width: 110px;
+}
+
+.cmd-dock-cat-color {
+  width: 85px;
+}
+
+.cmd-dock-cat-side {
+  height: 28px;
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  box-shadow: none;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+}
+
+.cmd-dock-icon-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.cmd-dock-actions {
+  margin-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 6px;
+}
+
+.cmd-dock-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-action-label {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-dock-action-ref {
+  flex: 1 1 auto;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-dock-action-btns {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.cmd-dock-add-action {
+  margin-top: 8px;
+  font-size: var(--font-ui-small);
+}
+
+/* Picker modal */
+.cmd-dock-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.cmd-dock-picker-search input {
+  flex: 1;
+}
+
+.cmd-dock-picker-count {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+}
+
+.cmd-dock-picker-list {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 4px;
+}
+
+.cmd-dock-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  margin: 1px 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+  cursor: pointer;
+  text-align: left;
+}
+
+.cmd-dock-picker-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.cmd-dock-picker-item-selected {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cmd-dock-picker-item-flash {
+  border-color: var(--interactive-accent);
+}
+
+.cmd-dock-picker-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.cmd-dock-picker-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cmd-dock-picker-name {
+  font-size: var(--font-ui-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-dock-picker-plugin {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-dock-picker-badge {
+  flex: 0 0 auto;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.cmd-dock-picker-more,
+.cmd-dock-picker-empty {
+  padding: 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-import-modal textarea.cmd-dock-import-textarea {
+  width: 100%;
+  min-height: 220px;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-import-error {
+  color: var(--text-error);
+  margin-top: 6px;
+  min-height: 1em;
+  font-size: var(--font-ui-small);
+}

@@ -1,0 +1,10 @@
+{
+  "id": "command-dock",
+  "name": "Command Dock",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Group any Obsidian commands and ribbon actions into lightweight, configurable sidebar categories.",
+  "author": "2jly",
+  "authorUrl": "https://github.com/2jly",
+  "isDesktopOnly": true
+}

@@ -1,0 +1,184 @@
+import type { App, Command } from "obsidian";
+
+export interface DockAction {
+  ref: string;
+  name: string;
+  icon?: string;
+  pluginId: string;
+  pluginLabel: string;
+  kind: "command" | "ribbon";
+  commandId?: string;
+  ribbonLabel?: string;
+}
+
+const CORE_IDS = new Set([
+  "app",
+  "editor",
+  "workspace",
+  "file-explorer",
+  "global-search",
+  "switcher",
+  "graph",
+  "canvas",
+  "backlink",
+  "outgoing-link",
+  "tag-pane",
+  "properties",
+  "page-preview",
+  "daily-notes",
+  "templates",
+  "command-palette",
+  "bookmarks",
+  "outline",
+  "word-count",
+  "slides",
+  "audio-recorder",
+  "random-note",
+  "note-composer",
+  "markdown-importer",
+  "zk-prefixer",
+  "file-recovery",
+  "bases",
+  "footnotes",
+  "publish",
+  "sync",
+]);
+
+export function normalizeName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function pluginLabel(app: App, pluginId: string): string {
+  const plugins = (app as any).plugins?.plugins as Record<string, any> | undefined;
+  const manifest = plugins?.[pluginId]?.manifest;
+  if (manifest?.name) return String(manifest.name);
+  if (CORE_IDS.has(pluginId) || pluginId === "workspace") return "Obsidian";
+  return pluginId;
+}
+
+/** Collect all command actions and currently rendered ribbon actions. */
+export function collectActions(app: App, ownerId: string): DockAction[] {
+  const out: DockAction[] = [];
+  const seen = new Set<string>();
+
+  const commands = (app as any).commands?.commands as Record<string, Command & { icon?: string }> | undefined;
+  if (commands) {
+    for (const [id, cmd] of Object.entries(commands)) {
+      if (!cmd || !id) continue;
+      const pluginId = id.split(":")[0] || "app";
+      if (pluginId === ownerId) continue;
+      const ref = `command:${id}`;
+      if (seen.has(ref)) continue;
+      seen.add(ref);
+      out.push({
+        ref,
+        name: cmd.name || id,
+        icon: (cmd as any).icon,
+        pluginId,
+        pluginLabel: pluginLabel(app, pluginId),
+        kind: "command",
+        commandId: id,
+      });
+    }
+  }
+
+  out.sort((a, b) => {
+    const p = a.pluginLabel.localeCompare(b.pluginLabel, "fr");
+    return p !== 0 ? p : a.name.localeCompare(b.name, "fr");
+  });
+
+  const ribbonLabels = new Set<string>();
+  document
+    .querySelectorAll(
+      ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action"
+    )
+    .forEach((el) => {
+      if (el.classList.contains("cmd-dock-group-btn")) return;
+      const label = el.getAttribute("aria-label") || el.getAttribute("data-original-label");
+      if (!label) return;
+      const trimmed = label.trim();
+      if (!trimmed || ribbonLabels.has(trimmed)) return;
+      ribbonLabels.add(trimmed);
+    });
+
+  const ribbonActions: DockAction[] = [];
+  ribbonLabels.forEach((label) => {
+    const ref = `ribbon:${label}`;
+    if (seen.has(ref)) return;
+    seen.add(ref);
+    ribbonActions.push({
+      ref,
+      name: label,
+      pluginId: "ribbon",
+      pluginLabel: "Ruban",
+      kind: "ribbon",
+      ribbonLabel: label,
+    });
+  });
+  ribbonActions.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+
+  return [...out, ...ribbonActions];
+}
+
+export function getCommand(app: App, commandId: string): Command | undefined {
+  const commands = (app as any).commands?.commands as Record<string, Command> | undefined;
+  return commands?.[commandId];
+}
+
+export function commandName(app: App, commandId: string): string {
+  return getCommand(app, commandId)?.name ?? "";
+}
+
+/** Execute a stored action reference. Returns true if something was triggered. */
+export function executeAction(app: App, ref: string): boolean {
+  if (ref.startsWith("command:")) {
+    const id = ref.slice("command:".length);
+    try {
+      return Boolean((app as any).commands?.executeCommandById(id));
+    } catch (e) {
+      console.error("Command Dock: failed to execute command", id, e);
+      return false;
+    }
+  }
+  if (ref.startsWith("ribbon:")) {
+    const label = ref.slice("ribbon:".length);
+    const selector = `.workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action`;
+    const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector));
+    const target = candidates.find(
+      (el) =>
+        !el.classList.contains("cmd-dock-group-btn") &&
+        (el.getAttribute("aria-label") === label || el.getAttribute("data-original-label") === label)
+    );
+    if (target) {
+      target.click();
+      return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+/** Resolve the displayed title for an action ref without needing the DOM. */
+export function resolveActionLabel(app: App, ref: string, alias?: string): string {
+  if (ref.startsWith("command:")) {
+    const name = commandName(app, ref.slice("command:".length));
+    if (name) return name;
+  }
+  if (ref.startsWith("ribbon:")) {
+    return ref.slice("ribbon:".length);
+  }
+  return alias || ref;
+}
+
+/** Resolve Lucide icon for an action ref, if available. */
+export function resolveActionIcon(app: App, ref: string): string | undefined {
+  if (ref.startsWith("command:")) {
+    return (getCommand(app, ref.slice("command:".length)) as any)?.icon;
+  }
+  return undefined;
+}
