@@ -20,7 +20,7 @@
 
 .cmd-dock-group-btn.cmd-dock-active {
   background: var(--background-modifier-hover);
-  color: var(--interactive-accent);
+  color: var(--cmd-dock-accent, var(--interactive-accent));
 }
 
 .cmd-dock-group-btn.cmd-dock-active::after {
@@ -32,7 +32,23 @@
   height: 14px;
   margin-top: -7px;
   border-radius: 2px;
-  background: var(--interactive-accent);
+  background: var(--cmd-dock-accent, var(--interactive-accent));
+  animation: cmd-dock-bar-in 160ms ease-out;
+}
+
+.cmd-dock-group-btn:active {
+  transform: scale(0.94);
+}
+
+@keyframes cmd-dock-bar-in {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
 /* --- Popup --- */
@@ -46,20 +62,36 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: 10px;
   background: var(--background-primary);
   color: var(--text-normal);
   border: 1px solid var(--background-modifier-border);
   border-radius: 12px;
   box-shadow: var(--shadow-l, 0 10px 30px rgba(0, 0, 0, 0.35));
-  animation: cmd-dock-popup-in 130ms ease-out;
+  animation: cmd-dock-popup-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   transform-origin: left top;
+}
+
+.cmd-dock-popup-right {
+  transform-origin: right top;
+  animation-name: cmd-dock-popup-in-right;
 }
 
 @keyframes cmd-dock-popup-in {
   from {
     opacity: 0;
-    transform: translateX(-6px) scale(0.98);
+    transform: translateX(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes cmd-dock-popup-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(8px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -70,10 +102,18 @@
 .cmd-dock-popup-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px 8px;
+  gap: 12px;
+  padding: 6px 8px 10px;
   border-bottom: 1px solid var(--background-modifier-border);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.cmd-dock-popup-header-icon {
+  transition: transform 140ms ease;
+}
+
+.cmd-dock-popup:hover .cmd-dock-popup-header-icon {
+  transform: scale(1.08);
 }
 
 .cmd-dock-popup-header-icon {
@@ -117,10 +157,27 @@
 .cmd-dock-popup-list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   overflow-y: auto;
   max-height: min(60vh, 480px);
-  padding-right: 2px;
+  padding-right: 3px;
+  scrollbar-gutter: stable;
+}
+
+.cmd-dock-popup-item {
+  animation: cmd-dock-item-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--cmd-dock-i, 0) * 18ms);
+}
+
+@keyframes cmd-dock-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .cmd-dock-popup-list::-webkit-scrollbar {
@@ -142,9 +199,9 @@
 .cmd-dock-popup-item {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
-  padding: 7px 8px;
+  padding: 8px 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -154,6 +211,10 @@
   font-size: var(--font-ui-small);
   box-shadow: none;
   transition: background-color 100ms ease, color 100ms ease;
+}
+
+.cmd-dock-popup-item:active {
+  transform: scale(0.985);
 }
 
 .cmd-dock-popup-item:hover,
@@ -234,18 +295,38 @@
   text-align: center;
 }
 
+.cmd-dock-settings h3 {
+  margin-top: 26px;
+  margin-bottom: 8px;
+}
+
 .cmd-dock-cat-card {
   background: var(--background-secondary);
   border: 1px solid var(--background-modifier-border);
   border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  padding: 14px;
+  margin-bottom: 14px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
 .cmd-dock-cat-card:hover {
   border-color: var(--background-modifier-border-hover, var(--interactive-accent-hover));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  transform: translateY(-1px);
+}
+
+.cmd-dock-icon-btn:active,
+.cmd-dock-add-action:active,
+.cmd-dock-settings-toolbar button:active {
+  transform: scale(0.96);
+}
+
+.cmd-dock-cat-header input[type="text"]:focus,
+.cmd-dock-cat-side:focus,
+.cmd-dock-picker-search input:focus {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+  outline: none;
 }
 
 .cmd-dock-cat-header {
@@ -502,4 +583,60 @@
   margin-top: 6px;
   min-height: 1em;
   font-size: var(--font-ui-small);
+}
+
+.cmd-dock-import-modal h2 {
+  margin-bottom: 6px;
+}
+
+.cmd-dock-import-modal p {
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.cmd-dock-import-modal button.mod-cta {
+  margin-top: 8px;
+}
+
+/* Staggered entrance limited to the first rows (keeps large lists light) */
+.cmd-dock-picker-item:nth-child(-n + 10) {
+  animation: cmd-dock-item-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.cmd-dock-picker-item:nth-child(1) { animation-delay: 0ms; }
+.cmd-dock-picker-item:nth-child(2) { animation-delay: 12ms; }
+.cmd-dock-picker-item:nth-child(3) { animation-delay: 24ms; }
+.cmd-dock-picker-item:nth-child(4) { animation-delay: 36ms; }
+.cmd-dock-picker-item:nth-child(5) { animation-delay: 48ms; }
+.cmd-dock-picker-item:nth-child(6) { animation-delay: 60ms; }
+.cmd-dock-picker-item:nth-child(7) { animation-delay: 72ms; }
+.cmd-dock-picker-item:nth-child(8) { animation-delay: 84ms; }
+.cmd-dock-picker-item:nth-child(9) { animation-delay: 96ms; }
+.cmd-dock-picker-item:nth-child(10) { animation-delay: 108ms; }
+
+.cmd-dock-picker-item:active {
+  transform: scale(0.985);
+}
+
+.cmd-dock-settings-toolbar button {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.cmd-dock-settings-toolbar button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .cmd-dock-popup,
+  .cmd-dock-popup-item,
+  .cmd-dock-picker-item,
+  .cmd-dock-group-btn,
+  .cmd-dock-group-btn.cmd-dock-active::after,
+  .cmd-dock-cat-card,
+  .cmd-dock-settings-toolbar button {
+    animation: none !important;
+    transition: none !important;
+  }
 }

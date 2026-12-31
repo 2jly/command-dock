@@ -144,7 +144,10 @@ export class DockRenderer {
     btn.setAttribute("tabindex", "0");
     btn.setAttribute("aria-label", category.name || "Command Dock");
     btn.dataset.cmdDockCat = category.id;
-    if (category.color) btn.style.color = category.color;
+    if (category.color) {
+      btn.style.color = category.color;
+      btn.style.setProperty("--cmd-dock-accent", category.color);
+    }
     setIcon(btn, category.icon?.trim() || "layers");
 
     const open = (event: Event) => {
@@ -233,7 +236,7 @@ export class DockRenderer {
     if (!category) return;
 
     const popup = document.createElement("div");
-    popup.className = "cmd-dock-popup";
+    popup.className = `cmd-dock-popup cmd-dock-popup-${category.side}`;
     if (category.color) popup.style.setProperty("--cmd-dock-accent", category.color);
 
     const header = popup.createDiv({ cls: "cmd-dock-popup-header" });
@@ -251,8 +254,9 @@ export class DockRenderer {
       popup.createDiv({ cls: "cmd-dock-popup-empty", text: "Aucune action dans cette catégorie." });
     } else {
       const list = popup.createDiv({ cls: "cmd-dock-popup-list" });
-      for (const actionRef of category.actions) {
+      category.actions.forEach((actionRef, index) => {
         const row = list.createEl("button", { cls: "cmd-dock-popup-item", attr: { type: "button" } });
+        row.style.setProperty("--cmd-dock-i", String(index));
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         const icon = resolveActionIcon(this.host.app, actionRef.ref);
         setIcon(iconEl, icon || "terminal");
@@ -268,7 +272,7 @@ export class DockRenderer {
           if (!ok) row.classList.add("cmd-dock-popup-item-failed");
           this.closePopup();
         });
-      }
+      });
     }
 
     document.body.appendChild(popup);
