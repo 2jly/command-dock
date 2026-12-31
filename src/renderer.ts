@@ -482,7 +482,7 @@ export class DockRenderer {
     const rect = cachedRect ?? anchor.getBoundingClientRect();
     const margin = 8;
     // Avoid a second forced layout: the popup has a fixed CSS width (320px).
-    const popupWidth = Math.min(360, window.innerWidth - margin * 2);
+    const popupWidth = Math.min(320, window.innerWidth - margin * 2);
     let left: number;
     if (side === "right") {
       left = rect.left - popupWidth - margin;
@@ -490,7 +490,7 @@ export class DockRenderer {
       left = rect.right + margin;
     }
     left = Math.max(margin, Math.min(left, window.innerWidth - popupWidth - margin));
-    const estimatedHeight = 24 + 64 + Math.min(actionCount, 12) * 45;
+    const estimatedHeight = 20 + 54 + Math.min(actionCount, 12) * 38;
     let top = rect.top;
     top = Math.max(margin, Math.min(top, window.innerHeight - estimatedHeight - margin));
     popup.style.left = `${Math.round(left)}px`;

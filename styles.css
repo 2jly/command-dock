@@ -988,3 +988,114 @@
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
 }
+
+/* ============================================================
+   Compact category items
+   ============================================================ */
+.cmd-dock-popup {
+  width: 320px;
+  padding: 8px;
+  border-radius: 11px;
+}
+
+.cmd-dock-popup-header {
+  gap: 9px;
+  padding: 4px 6px 8px;
+  margin-bottom: 6px;
+}
+
+.cmd-dock-popup-header-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+}
+
+.cmd-dock-popup-header-icon .svg-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.cmd-dock-popup-title {
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-popup-list {
+  gap: 2px;
+}
+
+.cmd-dock-popup-item {
+  min-height: 34px;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-popup-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  border-radius: 6px;
+}
+
+.cmd-dock-popup-icon .svg-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.cmd-dock-popup-label {
+  font-size: var(--font-ui-small);
+  line-height: 1.25;
+}
+
+.cmd-dock-popup-source {
+  font-size: 10px;
+}
+
+/* Compact action rows in settings */
+.cmd-dock-action-row {
+  padding: 4px 6px;
+  gap: 7px;
+}
+
+.cmd-dock-action-index {
+  flex: 0 0 16px;
+  font-size: 10px;
+}
+
+.cmd-dock-action-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 6px;
+}
+
+.cmd-dock-action-icon .svg-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.cmd-dock-action-label {
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-action-ref {
+  font-size: 10px;
+}
+
+.cmd-dock-action-icon-input {
+  width: 68px;
+  height: 22px;
+  font-size: 10px;
+}
+
+.cmd-dock-action-row .cmd-dock-icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.cmd-dock-action-row .cmd-dock-icon-btn .svg-icon {
+  width: 13px;
+  height: 13px;
+}
