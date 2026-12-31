@@ -44,6 +44,7 @@ export class DockRenderer {
   private popupCache = new Map<string, ResolvedAction[]>();
   private popupTemplateCache = new Map<string, HTMLElement>();
   private anchorRects = new WeakMap<HTMLElement, DOMRect>();
+  private detachedSources: Array<{ el: HTMLElement; parent: HTMLElement; next: Node | null }> = [];
   private prebuildTimer: number | null = null;
   private dragAction: { categoryId: string; from: number } | null = null;
   private dragCategory: { id: string } | null = null;
@@ -127,7 +128,7 @@ export class DockRenderer {
   private isRelevantNode(node: Node): boolean {
     if (node.nodeType !== 1) return false;
     const el = node as HTMLElement;
-    if (el.classList?.contains(GROUP_CLASS)) return false;
+    if (el.classList?.contains(GROUP_CLASS) || el.classList?.contains(HIDDEN_SOURCE_CLASS)) return false;
     if (el.classList?.contains("side-dock-ribbon-action") || el.classList?.contains("workspace-ribbon-action")) {
       return true;
     }
@@ -172,6 +173,22 @@ export class DockRenderer {
   }
 
   private unhideSources(): void {
+    // Restore ribbon buttons detached by Command Dock at their original position.
+    for (const entry of this.detachedSources) {
+      entry.el.classList.remove(HIDDEN_SOURCE_CLASS);
+      const parent = entry.parent;
+      if (!parent.isConnected) continue;
+      if (entry.next && entry.next.parentNode === parent) {
+        parent.insertBefore(entry.el, entry.next);
+      } else if (entry.next === null) {
+        parent.appendChild(entry.el);
+      } else {
+        const marker = parent.querySelector(`.${GROUP_CLASS}`);
+        if (marker) parent.insertBefore(entry.el, marker);
+        else parent.appendChild(entry.el);
+      }
+    }
+    this.detachedSources = [];
     document.querySelectorAll(`.${HIDDEN_SOURCE_CLASS}`).forEach((el) => el.classList.remove(HIDDEN_SOURCE_CLASS));
   }
 
@@ -210,12 +227,14 @@ export class DockRenderer {
         return;
       }
 
-      const anchors = data.settings.hideAssignedIcons ? this.hideAndLocateSources(categories) : new Map<string, HTMLElement>();
+      const hideResult = data.settings.hideAssignedIcons
+        ? this.hideAndLocateSources(categories)
+        : { anchors: new Map<string, HTMLElement>(), hidden: [] as HTMLElement[] };
+      const anchors = hideResult.anchors;
+      const hiddenSet = new Set(hideResult.hidden);
 
-      // Render the dock buttons as one contiguous block in configured order,
-      // placed at the earliest original anchor slot. This keeps reordering
-      // (drag & drop, arrow buttons) completely predictable instead of
-      // redistributing buttons across unrelated anchor positions.
+      // Compute placement markers BEFORE detaching hidden ribbon buttons.
+      const sideMarkers = new Map<"left" | "right", HTMLElement | null>();
       for (const side of ["left", "right"] as const) {
         const container = this.getRibbonActionsContainer(side);
         if (!container) continue;
@@ -234,14 +253,37 @@ export class DockRenderer {
             }
           }
         }
+        if (earliestAnchor && hiddenSet.has(earliestAnchor)) {
+          const marker = document.createElement("span");
+          marker.className = "cmd-dock-placeholder";
+          marker.style.display = "none";
+          container.insertBefore(marker, earliestAnchor);
+          sideMarkers.set(side, marker);
+        } else {
+          sideMarkers.set(side, earliestAnchor);
+        }
+      }
+
+      // Remove assigned original ribbon buttons from the DOM entirely.
+      // Keeping them as display:none elements breaks Obsidian's native
+      // drag-and-drop index math for the remaining ribbon icons.
+      for (const el of hideResult.hidden) this.detachSource(el);
+
+      for (const side of ["left", "right"] as const) {
+        const container = this.getRibbonActionsContainer(side);
+        if (!container) continue;
+        const sideCategories = categories.filter((c) => c.side === side).sort((a, b) => a.order - b.order);
+        if (sideCategories.length === 0) continue;
+        const marker = sideMarkers.get(side) ?? null;
         for (const category of sideCategories) {
           const btn = this.createGroupButton(category);
-          if (earliestAnchor && earliestAnchor.parentElement === container) {
-            container.insertBefore(btn, earliestAnchor);
+          if (marker && marker.parentElement === container) {
+            container.insertBefore(btn, marker);
           } else {
             container.appendChild(btn);
           }
         }
+        if (marker && marker.parentElement === container) marker.remove();
       }
       this.observeContainers();
       this.schedulePrebuild(categories);
@@ -395,8 +437,18 @@ export class DockRenderer {
    * category, the element where its group button should be inserted (the first
    * assigned source element) so the ribbon keeps its original arrangement.
    */
-  private hideAndLocateSources(categories: Category[]): Map<string, HTMLElement> {
+  private detachSource(el: HTMLElement): void {
+    const parent = el.parentElement;
+    if (!parent) return;
+    const next = el.nextSibling;
+    el.classList.add(HIDDEN_SOURCE_CLASS);
+    this.detachedSources.push({ el, parent, next });
+    el.remove();
+  }
+
+  private hideAndLocateSources(categories: Category[]): { anchors: Map<string, HTMLElement>; hidden: HTMLElement[] } {
     const anchors = new Map<string, HTMLElement>();
+    const hidden: HTMLElement[] = [];
     const ribbonElements = this.ribbonElements();
 
     const matches = (el: HTMLElement, action: ActionRef): boolean => {
@@ -426,9 +478,10 @@ export class DockRenderer {
       }
       if (!owner) continue;
       el.classList.add(HIDDEN_SOURCE_CLASS);
+      hidden.push(el);
       if (!anchors.has(owner.id)) anchors.set(owner.id, el);
     }
-    return anchors;
+    return { anchors, hidden };
   }
 
   private togglePopup(categoryId: string, anchor: HTMLElement, rect?: DOMRect): void {
