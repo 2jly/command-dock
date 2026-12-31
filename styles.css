@@ -745,6 +745,7 @@
   max-width: calc(100vw - 16px);
   padding: 12px;
   border-radius: 14px;
+  animation: none;
 }
 
 .cmd-dock-popup-header {
@@ -779,6 +780,7 @@
   gap: 11px;
   padding: 9px 10px;
   border-radius: 9px;
+  animation: none;
 }
 
 .cmd-dock-popup-icon {

@@ -32,6 +32,7 @@ export class DockRenderer {
   private lastSignature = "";
   private popupCache = new Map<string, ResolvedAction[]>();
   private popupTemplateCache = new Map<string, HTMLElement>();
+  private anchorRects = new WeakMap<HTMLElement, DOMRect>();
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -244,7 +245,9 @@ export class DockRenderer {
     const open = (event: Event) => {
       event.preventDefault();
       event.stopPropagation();
-      this.togglePopup(category.id, btn);
+      const rect = this.anchorRects.get(btn) ?? btn.getBoundingClientRect();
+      this.anchorRects.set(btn, rect);
+      this.togglePopup(category.id, btn, rect);
     };
     btn.addEventListener("click", open);
     btn.addEventListener("keydown", (event) => {
@@ -254,15 +257,13 @@ export class DockRenderer {
       }
     });
     btn.addEventListener("mouseenter", () => {
+      const rect = btn.getBoundingClientRect();
+      this.anchorRects.set(btn, rect);
       if (!this.host.getData().settings.openOnHover) return;
       this.clearHoverCloseTimer();
       this.clearHoverOpenTimer();
-      this.hoverOpenTimer = window.setTimeout(() => {
-        this.hoverOpenTimer = null;
-        if (!btn.isConnected || !this.host.getData().settings.openOnHover) return;
-        if (this.popupEl && this.popupAnchor === btn) return;
-        this.openPopup(category.id, btn);
-      }, 0);
+      if (this.popupEl && this.popupAnchor === btn) return;
+      this.openPopup(category.id, btn, rect);
     });
     btn.addEventListener("mouseleave", () => {
       this.clearHoverOpenTimer();
@@ -312,12 +313,12 @@ export class DockRenderer {
     return anchors;
   }
 
-  private togglePopup(categoryId: string, anchor: HTMLElement): void {
+  private togglePopup(categoryId: string, anchor: HTMLElement, rect?: DOMRect): void {
     if (this.popupEl && this.popupAnchor === anchor) {
       this.closePopup();
       return;
     }
-    this.openPopup(categoryId, anchor);
+    this.openPopup(categoryId, anchor, rect);
   }
 
   private buildPopupTemplate(category: Category): HTMLElement {
@@ -356,7 +357,7 @@ export class DockRenderer {
     return popup;
   }
 
-  private openPopup(categoryId: string, anchor: HTMLElement): void {
+  private openPopup(categoryId: string, anchor: HTMLElement, rect?: DOMRect): void {
     this.closePopup();
     const data = this.host.getData();
     const category = data.categories.find((c) => c.id === categoryId);
@@ -386,7 +387,7 @@ export class DockRenderer {
     this.popupEl = popup;
     this.popupAnchor = anchor;
     anchor.classList.add("cmd-dock-active");
-    this.positionPopup(popup, anchor, category.side, category.actions.length);
+    this.positionPopup(popup, anchor, category.side, category.actions.length, rect ?? this.anchorRects.get(anchor));
 
     const onPopupEnter = () => this.clearHoverCloseTimer();
     const onPopupLeave = () => this.scheduleHoverClose();
@@ -435,8 +436,14 @@ export class DockRenderer {
     return resolved;
   }
 
-  private positionPopup(popup: HTMLElement, anchor: HTMLElement, side: "left" | "right", actionCount: number): void {
-    const rect = anchor.getBoundingClientRect();
+  private positionPopup(
+    popup: HTMLElement,
+    anchor: HTMLElement,
+    side: "left" | "right",
+    actionCount: number,
+    cachedRect?: DOMRect
+  ): void {
+    const rect = cachedRect ?? anchor.getBoundingClientRect();
     const margin = 8;
     // Avoid a second forced layout: the popup has a fixed CSS width (320px).
     const popupWidth = Math.min(320, window.innerWidth - margin * 2);
