@@ -539,9 +539,17 @@
   opacity: 0.4;
 }
 
-.cmd-dock-action-row.cmd-dock-drop-target {
+.cmd-dock-action-row.cmd-dock-drop-target,
+.cmd-dock-action-row.cmd-dock-drop-before,
+.cmd-dock-popup-item.cmd-dock-drop-before {
   border-color: var(--interactive-accent) !important;
-  box-shadow: inset 0 2px 0 var(--interactive-accent);
+  box-shadow: inset 0 2px 0 var(--interactive-accent) !important;
+}
+
+.cmd-dock-action-row.cmd-dock-drop-after,
+.cmd-dock-popup-item.cmd-dock-drop-after {
+  border-color: var(--interactive-accent) !important;
+  box-shadow: inset 0 -2px 0 var(--interactive-accent) !important;
 }
 
 .cmd-dock-popup-item.cmd-dock-dragging {

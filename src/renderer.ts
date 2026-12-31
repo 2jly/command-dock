@@ -522,7 +522,6 @@ export class DockRenderer {
         row.style.setProperty("--cmd-dock-i", String(index));
         row.dataset.cmdDockRef = action.ref;
         row.dataset.cmdDockIndex = String(index);
-        row.draggable = true;
         row.dataset.cmdDockCatId = category.id;
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         if (action.svg) iconEl.innerHTML = action.svg;
@@ -562,51 +561,15 @@ export class DockRenderer {
       this.closePopup();
     });
 
-    // Drag & drop reorder directly inside the category popup
-    popup.addEventListener("dragstart", (event) => {
+    // Pointer-based reorder directly inside the category popup
+    popup.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
       const target = event.target as HTMLElement | null;
       const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
-      if (!row) return;
+      if (!row || !popup.contains(row)) return;
       const from = Number(row.dataset.cmdDockIndex);
-      this.dragAction = { categoryId: category.id, from };
-      this.clearHoverCloseTimer();
-      row.classList.add("cmd-dock-dragging");
-      if (event.dataTransfer) {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", `${category.id}:${from}`);
-      }
-    });
-    popup.addEventListener("dragover", (event) => {
-      if (!this.dragAction || this.dragAction.categoryId !== category.id) return;
-      const target = event.target as HTMLElement | null;
-      const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-      popup
-        .querySelectorAll(".cmd-dock-drop-target")
-        .forEach((el) => el.classList.remove("cmd-dock-drop-target"));
-      if (row) row.classList.add("cmd-dock-drop-target");
-    });
-    popup.addEventListener("drop", (event) => {
-      const state = this.dragAction;
-      this.dragAction = null;
-      if (!state || state.categoryId !== category.id) return;
-      event.preventDefault();
-      const target = event.target as HTMLElement | null;
-      const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
-      const to = row ? Number(row.dataset.cmdDockIndex) : state.from;
-      if (Number.isFinite(to) && to !== state.from) {
-        this.host.moveActionTo?.(category.id, state.from, to);
-        this.popupTemplateCache.delete(category.id);
-        this.popupCache.delete(category.id);
-        this.closePopup();
-      }
-    });
-    popup.addEventListener("dragend", () => {
-      this.dragAction = null;
-      popup
-        .querySelectorAll(".cmd-dock-popup-item")
-        .forEach((el) => el.classList.remove("cmd-dock-dragging", "cmd-dock-drop-target"));
+      if (!Number.isFinite(from)) return;
+      this.beginPopupItemDrag(event, popup, category.id, from, row);
     });
 
     document.body.appendChild(popup);
@@ -647,6 +610,83 @@ export class DockRenderer {
       if (onPointerDown) document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
     };
+  }
+
+  private beginPopupItemDrag(event: PointerEvent, popup: HTMLElement, categoryId: string, from: number, sourceRow: HTMLElement): void {
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let moved = false;
+    let targetRow: HTMLElement | null = null;
+    let targetAfter = false;
+
+    const clearIndicators = () => {
+      popup
+        .querySelectorAll(".cmd-dock-drop-before, .cmd-dock-drop-after, .cmd-dock-drop-target")
+        .forEach((el) => el.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after", "cmd-dock-drop-target"));
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 4) {
+        moved = true;
+        this.dragAction = { categoryId, from };
+        this.clearHoverCloseTimer();
+        sourceRow.classList.add("cmd-dock-dragging");
+      }
+      if (!moved) return;
+      ev.preventDefault();
+      const under = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const row = under?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
+      clearIndicators();
+      if (row && row !== sourceRow && popup.contains(row)) {
+        const rect = row.getBoundingClientRect();
+        targetAfter = ev.clientY > rect.top + rect.height / 2;
+        row.classList.add(targetAfter ? "cmd-dock-drop-after" : "cmd-dock-drop-before");
+        targetRow = row;
+      } else {
+        targetRow = null;
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onUp, true);
+      clearIndicators();
+      sourceRow.classList.remove("cmd-dock-dragging");
+      this.dragAction = null;
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      if (!moved) {
+        cleanup();
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.suppressClickUntil = performance.now() + 350;
+      const row = targetRow;
+      const after = targetAfter;
+      cleanup();
+      if (row && row !== sourceRow) {
+        const targetIndex = Number(row.dataset.cmdDockIndex);
+        if (Number.isFinite(targetIndex)) {
+          const slot = after ? targetIndex + 1 : targetIndex;
+          const to = slot - (from < slot ? 1 : 0);
+          if (to !== from) {
+            this.host.moveActionTo?.(categoryId, from, to);
+            this.popupTemplateCache.delete(categoryId);
+            this.popupCache.delete(categoryId);
+          }
+        }
+      }
+      this.closePopup();
+    };
+
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onUp, true);
   }
 
   private getResolvedActions(category: Category): ResolvedAction[] {

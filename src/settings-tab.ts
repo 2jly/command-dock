@@ -271,40 +271,22 @@ export class CommandDockSettingTab extends PluginSettingTab {
       category.actions.forEach((action, index) => {
         const row = actionsWrap.createDiv({ cls: "cmd-dock-action-row" });
         row.setAttribute("title", action.ref);
-        row.draggable = true;
+        row.dataset.cmdDockIndex = String(index);
         const handle = row.createSpan({
           cls: "cmd-dock-drag-handle",
           attr: { title: t("dragReorder"), "aria-label": t("dragReorder") },
         });
         setIcon(handle, "grip-vertical");
-        row.addEventListener("dragstart", (event) => {
-          this.dragState = { categoryId: category.id, index };
-          if (event.dataTransfer) {
-            event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData("text/plain", `${category.id}:${index}`);
-          }
-          window.setTimeout(() => row.addClass("cmd-dock-dragging"), 0);
-        });
-        row.addEventListener("dragend", () => {
-          row.removeClass("cmd-dock-dragging");
-          actionsWrap.querySelectorAll(".cmd-dock-drop-target").forEach((el) => el.removeClass("cmd-dock-drop-target"));
-          this.dragState = null;
-        });
-        row.addEventListener("dragover", (event) => {
-          if (!this.dragState || this.dragState.categoryId !== category.id) return;
+        handle.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
           event.preventDefault();
-          if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-          row.addClass("cmd-dock-drop-target");
+          this.beginActionDrag(event, category.id, index, row, actionsWrap);
         });
-        row.addEventListener("dragleave", () => row.removeClass("cmd-dock-drop-target"));
-        row.addEventListener("drop", (event) => {
-          event.preventDefault();
-          row.removeClass("cmd-dock-drop-target");
-          const state = this.dragState;
-          if (state && state.categoryId === category.id && state.index !== index) {
-            this.host.moveActionTo(category.id, state.index, index);
-            this.display();
-          }
+        row.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          const target = event.target as HTMLElement | null;
+          if (target?.closest?.("input, button, select, a")) return;
+          this.beginActionDrag(event, category.id, index, row, actionsWrap);
         });
         row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
         const actionIcon = row.createSpan({ cls: "cmd-dock-action-icon" });
@@ -390,6 +372,85 @@ export class CommandDockSettingTab extends PluginSettingTab {
       };
       picker.open();
     });
+  }
+
+  private beginActionDrag(
+    event: PointerEvent,
+    categoryId: string,
+    from: number,
+    row: HTMLElement,
+    actionsWrap: HTMLElement
+  ): void {
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let moved = false;
+    let targetRow: HTMLElement | null = null;
+    let targetAfter = false;
+
+    const clearIndicators = () => {
+      actionsWrap
+        .querySelectorAll(".cmd-dock-drop-before, .cmd-dock-drop-after, .cmd-dock-drop-target")
+        .forEach((el) => el.classList.remove("cmd-dock-drop-before", "cmd-dock-drop-after", "cmd-dock-drop-target"));
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 4) {
+        moved = true;
+        row.classList.add("cmd-dock-dragging");
+      }
+      if (!moved) return;
+      ev.preventDefault();
+      const under = this.containerEl.ownerDocument.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const target = under?.closest?.(".cmd-dock-action-row") as HTMLElement | null;
+      clearIndicators();
+      if (target && target !== row && target.parentElement === actionsWrap) {
+        const rect = target.getBoundingClientRect();
+        targetAfter = ev.clientY > rect.top + rect.height / 2;
+        target.classList.add(targetAfter ? "cmd-dock-drop-after" : "cmd-dock-drop-before");
+        targetRow = target;
+      } else {
+        targetRow = null;
+      }
+    };
+
+    const cleanup = () => {
+      const win = this.containerEl.ownerDocument.defaultView ?? window;
+      win.removeEventListener("pointermove", onMove, true);
+      win.removeEventListener("pointerup", onUp, true);
+      win.removeEventListener("pointercancel", onUp, true);
+      clearIndicators();
+      row.classList.remove("cmd-dock-dragging");
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      if (!moved) {
+        cleanup();
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
+      const target = targetRow;
+      const after = targetAfter;
+      cleanup();
+      if (target && target !== row) {
+        const targetIndex = Number(target.dataset.cmdDockIndex);
+        if (Number.isFinite(targetIndex)) {
+          const slot = after ? targetIndex + 1 : targetIndex;
+          const to = slot - (from < slot ? 1 : 0);
+          if (to !== from) {
+            this.host.moveActionTo(categoryId, from, to);
+            this.display();
+          }
+        }
+      }
+    };
+
+    const win = this.containerEl.ownerDocument.defaultView ?? window;
+    win.addEventListener("pointermove", onMove, true);
+    win.addEventListener("pointerup", onUp, true);
+    win.addEventListener("pointercancel", onUp, true);
   }
 
   private renderImportExport(containerEl: HTMLElement): void {
