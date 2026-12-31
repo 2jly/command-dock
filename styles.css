@@ -1099,3 +1099,113 @@
   width: 13px;
   height: 13px;
 }
+
+/* ============================================================
+   Final polish: roomier items + sleeker ribbon buttons
+   ============================================================ */
+.cmd-dock-group-btn {
+  border-radius: 9px;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease,
+    transform 130ms ease, box-shadow 130ms ease;
+}
+
+.cmd-dock-group-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  border-color: var(--background-modifier-border);
+  transform: translateX(1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.cmd-dock-group-btn.cmd-dock-active {
+  background: color-mix(in srgb, var(--cmd-dock-accent, var(--interactive-accent)) 18%, transparent);
+  color: var(--cmd-dock-accent, var(--interactive-accent));
+  border-color: color-mix(in srgb, var(--cmd-dock-accent, var(--interactive-accent)) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cmd-dock-accent, var(--interactive-accent)) 20%, transparent);
+}
+
+.cmd-dock-group-btn.cmd-dock-active::after {
+  right: 2px;
+  width: 3px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 3px;
+}
+
+.cmd-dock-popup {
+  width: 340px;
+  padding: 10px;
+}
+
+.cmd-dock-popup-header {
+  padding: 6px 7px 10px;
+  margin-bottom: 8px;
+}
+
+.cmd-dock-popup-list {
+  gap: 4px;
+  padding: 2px 2px 2px 0;
+}
+
+.cmd-dock-popup-item {
+  min-height: 38px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  gap: 10px;
+  border: 1px solid transparent;
+  transition: background-color 110ms ease, border-color 110ms ease, transform 110ms ease;
+}
+
+.cmd-dock-popup-item:hover,
+.cmd-dock-popup-item:focus-visible {
+  border-color: var(--background-modifier-border);
+  transform: translateX(1px);
+}
+
+.cmd-dock-popup-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 7px;
+}
+
+.cmd-dock-popup-label {
+  font-size: var(--font-ui-small);
+  line-height: 1.32;
+}
+
+.cmd-dock-popup-source {
+  font-size: 10px;
+  margin-top: 1px;
+}
+
+/* Settings action items: a bit more breathing room */
+.cmd-dock-actions {
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.cmd-dock-action-row {
+  padding: 6px 7px;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: background-color 110ms ease, border-color 110ms ease;
+}
+
+.cmd-dock-action-row:hover {
+  border-color: var(--background-modifier-border);
+}
+
+.cmd-dock-action-index {
+  flex: 0 0 18px;
+}
+
+.cmd-dock-action-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+}
