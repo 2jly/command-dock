@@ -70,10 +70,27 @@ export class CommandDockSettingTab extends PluginSettingTab {
     return getTranslator(this.host.data.settings.language);
   }
 
+  private findScrollParent(el: HTMLElement): HTMLElement | null {
+    let node: HTMLElement | null = el;
+    const win = el.ownerDocument.defaultView;
+    while (node) {
+      const style = win ? win.getComputedStyle(node) : null;
+      const overflowY = style?.overflowY || "";
+      if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) return node;
+      node = node.parentElement;
+    }
+    return (el.closest(".vertical-tab-content") as HTMLElement | null) ?? null;
+  }
+
   display(): void {
     const { containerEl } = this;
     const t = this.t;
     this.dragState = null;
+    const scrollParent = this.findScrollParent(containerEl);
+    const scrollTop = scrollParent?.scrollTop ?? 0;
+    const win = containerEl.ownerDocument.defaultView;
+    const winScroll = win?.scrollY ?? 0;
+
     containerEl.empty();
     containerEl.addClass("cmd-dock-settings");
     containerEl.createEl("h2", { text: "Command Dock" });
@@ -84,6 +101,16 @@ export class CommandDockSettingTab extends PluginSettingTab {
     this.renderLooseItems(containerEl);
     this.renderImportExport(containerEl);
     this.renderAbout(containerEl);
+
+    // Keep the user's scroll position after a re-render (reorder, icon change…).
+    const restore = () => {
+      if (scrollParent) scrollParent.scrollTop = scrollTop;
+      if (win) win.scrollTo(win.scrollX, winScroll);
+    };
+    if (win && typeof win.requestAnimationFrame === "function") {
+      win.requestAnimationFrame(restore);
+    }
+    win?.setTimeout(restore, 0);
   }
 
   private renderLooseItems(containerEl: HTMLElement): void {
