@@ -29,6 +29,8 @@ export interface DockSettings {
   closeOnOutsideClick: boolean;
   openOnHover: boolean;
   language: PluginLanguage;
+  /** Ordered labels (ribbon refs) of ungrouped ribbon items. */
+  looseOrder: string[];
 }
 
 export interface DockData {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: DockSettings = {
   closeOnOutsideClick: true,
   openOnHover: false,
   language: "auto",
+  looseOrder: [],
 };
 
 export function normalizeData(raw: unknown): DockData {
@@ -69,6 +72,9 @@ export function normalizeData(raw: unknown): DockData {
       input.settings?.language === "de"
         ? input.settings.language
         : "auto",
+    looseOrder: Array.isArray(input.settings?.looseOrder)
+      ? input.settings.looseOrder.filter((x): x is string => typeof x === "string")
+      : [],
   };
 
   const categories: Category[] = Array.isArray(input.categories)

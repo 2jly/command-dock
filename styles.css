@@ -1434,6 +1434,17 @@
   margin: 12px 0 20px;
 }
 
+.cmd-dock-settings-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  margin: 0 0 10px;
+}
+
+.cmd-dock-icon-btn[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .cmd-dock-settings-empty,
 .cmd-dock-actions-empty {
   padding: 14px;

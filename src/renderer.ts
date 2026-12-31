@@ -203,6 +203,7 @@ export class DockRenderer {
       const signature = JSON.stringify({
         enabled: data.settings.enabled,
         hide: data.settings.hideAssignedIcons,
+        loose: data.settings.looseOrder,
         cats: categories.map((c) => [c.id, c.name, c.icon, c.color, c.side, c.order, c.actions.map((a) => [a.ref, a.alias || "", a.icon || ""])]),
       }) + "|" + ribbonSignature;
 
@@ -284,6 +285,7 @@ export class DockRenderer {
           }
         }
         if (marker && marker.parentElement === container) marker.remove();
+        this.applyLooseOrder(container, data.settings.looseOrder);
       }
       this.observeContainers();
       this.schedulePrebuild(categories);
@@ -437,6 +439,42 @@ export class DockRenderer {
    * category, the element where its group button should be inserted (the first
    * assigned source element) so the ribbon keeps its original arrangement.
    */
+  private applyLooseOrder(container: HTMLElement, order: string[]): void {
+    if (!order || order.length === 0) return;
+    const loose = Array.from(container.children).filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement &&
+        !el.classList.contains(GROUP_CLASS) &&
+        !el.classList.contains("cmd-dock-placeholder") &&
+        (el.classList.contains("side-dock-ribbon-action") || el.classList.contains("workspace-ribbon-action"))
+    );
+    if (loose.length < 2) return;
+    const labelOf = (el: HTMLElement) => el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "";
+    const remaining = new Map<string, HTMLElement[]>();
+    for (const el of loose) {
+      const label = labelOf(el);
+      const arr = remaining.get(label) ?? [];
+      arr.push(el);
+      remaining.set(label, arr);
+    }
+    const desired: HTMLElement[] = [];
+    for (const label of order) {
+      const arr = remaining.get(label);
+      if (arr && arr.length) desired.push(arr.shift() as HTMLElement);
+    }
+    for (const el of loose) {
+      const arr = remaining.get(labelOf(el));
+      if (arr && arr.length && arr[0] === el) {
+        desired.push(el);
+        arr.shift();
+      }
+    }
+    if (desired.length !== loose.length) return;
+    const same = loose.every((el, i) => el === desired[i]);
+    if (same) return;
+    for (const el of desired) container.appendChild(el);
+  }
+
   private detachSource(el: HTMLElement): void {
     const parent = el.parentElement;
     if (!parent) return;

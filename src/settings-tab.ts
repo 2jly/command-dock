@@ -81,8 +81,76 @@ export class CommandDockSettingTab extends PluginSettingTab {
 
     this.renderGeneral(containerEl);
     this.renderCategories(containerEl);
+    this.renderLooseItems(containerEl);
     this.renderImportExport(containerEl);
     this.renderAbout(containerEl);
+  }
+
+  private renderLooseItems(containerEl: HTMLElement): void {
+    const t = this.t;
+    const doc = this.app.workspace.containerEl.ownerDocument;
+    const labels: string[] = [];
+    const seen = new Set<string>();
+    doc
+      .querySelectorAll<HTMLElement>(
+        ".workspace-ribbon > .side-dock-actions > .side-dock-ribbon-action, .workspace-ribbon > .side-dock-actions > .workspace-ribbon-action"
+      )
+      .forEach((el) => {
+        if (el.classList.contains("cmd-dock-group-btn") || el.classList.contains("cmd-dock-placeholder")) return;
+        const label = el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "";
+        if (!label || seen.has(label)) return;
+        seen.add(label);
+        labels.push(label);
+      });
+
+    containerEl.createEl("h3", { text: t("looseItems") });
+    containerEl.createEl("p", { cls: "cmd-dock-settings-hint", text: t("looseItemsDesc") });
+    if (labels.length === 0) {
+      containerEl.createDiv({ cls: "cmd-dock-settings-empty", text: t("noLooseItems") });
+      return;
+    }
+
+    const stored = this.host.data.settings.looseOrder ?? [];
+    const ordered = [
+      ...stored.filter((label) => labels.includes(label)),
+      ...labels.filter((label) => !stored.includes(label)),
+    ];
+    const wrap = containerEl.createDiv({ cls: "cmd-dock-actions cmd-dock-loose-list" });
+    ordered.forEach((label, index) => {
+      const row = wrap.createDiv({ cls: "cmd-dock-action-row cmd-dock-loose-row" });
+      row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
+      const iconEl = row.createSpan({ cls: "cmd-dock-action-icon" });
+      setIcon(iconEl, resolveActionIcon(this.app, `ribbon:${label}`) || "terminal");
+      const meta = row.createDiv({ cls: "cmd-dock-action-meta" });
+      meta.createSpan({ cls: "cmd-dock-action-label", text: label });
+      meta.createSpan({ cls: "cmd-dock-action-ref", text: `ribbon:${label}` });
+      const btns = row.createDiv({ cls: "cmd-dock-action-btns" });
+      const mk = (name: string, iconName: string, disabled: boolean, fn: () => void) => {
+        const b = btns.createEl("button", {
+          cls: "cmd-dock-icon-btn",
+          attr: { "aria-label": name, title: name, type: "button" },
+        });
+        setIcon(b, iconName);
+        if (disabled) b.setAttribute("disabled", "true");
+        b.addEventListener("click", (e) => {
+          e.preventDefault();
+          if (disabled) return;
+          fn();
+        });
+      };
+      const move = (delta: -1 | 1) => {
+        const next = [...ordered];
+        const target = index + delta;
+        if (target < 0 || target >= next.length) return;
+        [next[index], next[target]] = [next[target], next[index]];
+        this.host.data.settings.looseOrder = next;
+        this.host.save();
+        this.host.refreshRenderer();
+        this.display();
+      };
+      mk(t("moveUp"), "arrow-up", index === 0, () => move(-1));
+      mk(t("moveDown"), "arrow-down", index === ordered.length - 1, () => move(1));
+    });
   }
 
   private renderGeneral(containerEl: HTMLElement): void {
