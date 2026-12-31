@@ -741,11 +741,23 @@
    Spacing & size refinements
    ============================================================ */
 .cmd-dock-popup {
-  width: 320px;
+  width: 360px;
   max-width: calc(100vw - 16px);
   padding: 12px;
   border-radius: 14px;
   animation: none;
+}
+
+.cmd-dock-popup-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.cmd-dock-popup-text {
+  gap: 2px;
 }
 
 .cmd-dock-popup-header {
@@ -862,13 +874,17 @@
 }
 
 .cmd-dock-action-icon-input {
-  width: 92px;
+  width: 80px;
   height: 24px;
   padding: 1px 6px;
   font-size: var(--font-ui-smaller);
   border-radius: 6px;
   text-align: center;
   flex: 0 0 auto;
+}
+
+.cmd-dock-action-meta {
+  min-width: 110px;
 }
 
 .cmd-dock-action-icon .svg-icon {
