@@ -258,14 +258,14 @@ export class CommandDockSettingTab extends PluginSettingTab {
         const iconInput = row.createEl("input", {
           type: "text",
           cls: "cmd-dock-action-icon-input",
-          attr: { placeholder: resolvedIcon, title: "Icône personnalisée (nom Lucide, ex: calendar) — vide = icône d'origine", "aria-label": "Icône de l'action" },
+          attr: { placeholder: resolvedIcon || "terminal", title: "Icône personnalisée (nom Lucide, ex: calendar) — vide = icône d'origine", "aria-label": "Icône de l'action" },
         });
         iconInput.value = action.icon || "";
         iconInput.addEventListener("input", () => {
           action.icon = iconInput.value.trim() || undefined;
-          const nextIcon = action.icon || resolveActionIcon(this.app, action.ref) || "terminal";
+          const nextIcon = action.icon?.trim() || resolveActionIcon(this.app, action.ref);
           renderActionIcon(nextIcon);
-          iconInput.placeholder = nextIcon;
+          iconInput.placeholder = nextIcon || "terminal";
           this.host.save();
           this.host.refreshRenderer();
         });
