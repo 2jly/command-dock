@@ -1,6 +1,6 @@
 import { App, Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { DockData, Category, normalizeData } from "./types";
-import { resolveActionIcon, resolveActionLabel } from "./actions";
+import { resolveActionIcon, resolveActionLabel, resolveActionSource } from "./actions";
 import { ActionPickerModal } from "./picker";
 
 export interface SettingsHost {
@@ -230,12 +230,19 @@ export class CommandDockSettingTab extends PluginSettingTab {
     } else {
       category.actions.forEach((action, index) => {
         const row = actionsWrap.createDiv({ cls: "cmd-dock-action-row" });
+        row.setAttribute("title", action.ref);
         row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
         const actionIcon = row.createSpan({ cls: "cmd-dock-action-icon" });
         setIcon(actionIcon, resolveActionIcon(this.app, action.ref) || "terminal");
+        const metaWrap = row.createDiv({ cls: "cmd-dock-action-meta" });
         const label = resolveActionLabel(this.app, action.ref, action.alias);
-        row.createSpan({ cls: "cmd-dock-action-label", text: label });
-        row.createSpan({ cls: "cmd-dock-action-ref", text: action.ref });
+        metaWrap.createSpan({ cls: "cmd-dock-action-label", text: label });
+        const source = resolveActionSource(this.app, action.ref);
+        const refShort = action.ref.replace(/^command:/, "").replace(/^ribbon:/, "ruban · ");
+        metaWrap.createSpan({
+          cls: "cmd-dock-action-ref",
+          text: source ? `${source} · ${refShort}` : refShort,
+        });
         const rowBtns = row.createDiv({ cls: "cmd-dock-action-btns" });
         const mk = (name: string, iconName: string, fn: () => void, extra = "") => {
           const b = rowBtns.createEl("button", { cls: `cmd-dock-icon-btn ${extra}`.trim(), attr: { "aria-label": name, title: name, type: "button" } });

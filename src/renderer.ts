@@ -1,7 +1,7 @@
 import { App, setIcon } from "obsidian";
 import { DockData, Category, ActionRef } from "./types";
 import { Scheduler } from "./scheduler";
-import { executeAction, normalizeName, resolveActionIcon, resolveActionLabel } from "./actions";
+import { executeAction, normalizeName, resolveActionIcon, resolveActionLabel, resolveActionSource } from "./actions";
 
 export interface RendererHost {
   app: App;
@@ -311,10 +311,13 @@ export class DockRenderer {
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         const icon = resolveActionIcon(this.host.app, actionRef.ref);
         setIcon(iconEl, icon || "terminal");
-        row.createSpan({
+        const textWrap = row.createSpan({ cls: "cmd-dock-popup-text" });
+        textWrap.createSpan({
           cls: "cmd-dock-popup-label",
           text: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
         });
+        const source = resolveActionSource(this.host.app, actionRef.ref);
+        if (source) textWrap.createSpan({ cls: "cmd-dock-popup-source", text: source });
         row.createSpan({ cls: "cmd-dock-popup-chevron", text: "›" });
         row.addEventListener("click", (event) => {
           event.preventDefault();

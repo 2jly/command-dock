@@ -175,6 +175,16 @@ export function resolveActionLabel(app: App, ref: string, alias?: string): strin
   return alias || ref;
 }
 
+/** Human-readable source label for an action ref (plugin name or "Ruban"). */
+export function resolveActionSource(app: App, ref: string): string {
+  if (ref.startsWith("command:")) {
+    const id = ref.slice("command:".length);
+    return pluginLabel(app, id.split(":")[0] || "app");
+  }
+  if (ref.startsWith("ribbon:")) return "Ruban";
+  return "";
+}
+
 /** Resolve Lucide icon for an action ref, if available. */
 export function resolveActionIcon(app: App, ref: string): string | undefined {
   if (ref.startsWith("command:")) {
