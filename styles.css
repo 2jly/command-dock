@@ -741,8 +741,8 @@
    Spacing & size refinements
    ============================================================ */
 .cmd-dock-popup {
-  min-width: 290px;
-  max-width: 480px;
+  width: 320px;
+  max-width: calc(100vw - 16px);
   padding: 12px;
   border-radius: 14px;
 }

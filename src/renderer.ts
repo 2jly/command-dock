@@ -31,6 +31,7 @@ export class DockRenderer {
   private observedContainers = new WeakSet<HTMLElement>();
   private lastSignature = "";
   private popupCache = new Map<string, ResolvedAction[]>();
+  private popupTemplateCache = new Map<string, HTMLElement>();
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -68,6 +69,7 @@ export class DockRenderer {
     this.observedContainers = new WeakSet<HTMLElement>();
     this.lastSignature = "";
     this.popupCache.clear();
+    this.popupTemplateCache.clear();
     this.clearHoverTimers();
     this.closePopup();
     this.clearButtons();
@@ -173,7 +175,10 @@ export class DockRenderer {
         this.observeContainers();
         return;
       }
-      if (signature !== this.lastSignature) this.popupCache.clear();
+      if (signature !== this.lastSignature) {
+        this.popupCache.clear();
+        this.popupTemplateCache.clear();
+      }
       this.lastSignature = signature;
 
       this.closePopup();
@@ -315,12 +320,7 @@ export class DockRenderer {
     this.openPopup(categoryId, anchor);
   }
 
-  private openPopup(categoryId: string, anchor: HTMLElement): void {
-    this.closePopup();
-    const data = this.host.getData();
-    const category = data.categories.find((c) => c.id === categoryId);
-    if (!category) return;
-
+  private buildPopupTemplate(category: Category): HTMLElement {
     const popup = document.createElement("div");
     popup.className = `cmd-dock-popup cmd-dock-popup-${category.side}`;
     if (category.color) popup.style.setProperty("--cmd-dock-accent", category.color);
@@ -344,27 +344,49 @@ export class DockRenderer {
       resolved.forEach((action, index) => {
         const row = list.createEl("button", { cls: "cmd-dock-popup-item", attr: { type: "button" } });
         row.style.setProperty("--cmd-dock-i", String(index));
+        row.dataset.cmdDockRef = action.ref;
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
         setIcon(iconEl, action.icon);
         const textWrap = row.createSpan({ cls: "cmd-dock-popup-text" });
         textWrap.createSpan({ cls: "cmd-dock-popup-label", text: action.label });
         if (action.source) textWrap.createSpan({ cls: "cmd-dock-popup-source", text: action.source });
         row.createSpan({ cls: "cmd-dock-popup-chevron", text: "›" });
-        row.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          const ok = executeAction(this.host.app, action.ref);
-          if (!ok) row.classList.add("cmd-dock-popup-item-failed");
-          this.closePopup();
-        });
       });
     }
+    return popup;
+  }
+
+  private openPopup(categoryId: string, anchor: HTMLElement): void {
+    this.closePopup();
+    const data = this.host.getData();
+    const category = data.categories.find((c) => c.id === categoryId);
+    if (!category) return;
+
+    let template = this.popupTemplateCache.get(category.id);
+    if (!template) {
+      template = this.buildPopupTemplate(category);
+      this.popupTemplateCache.set(category.id, template);
+    }
+    const popup = template.cloneNode(true) as HTMLElement;
+    popup.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement | null;
+      const row = target?.closest?.(".cmd-dock-popup-item") as HTMLElement | null;
+      if (!row || !popup.contains(row)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const ref = row.dataset.cmdDockRef;
+      if (ref) {
+        const ok = executeAction(this.host.app, ref);
+        if (!ok) row.classList.add("cmd-dock-popup-item-failed");
+      }
+      this.closePopup();
+    });
 
     document.body.appendChild(popup);
     this.popupEl = popup;
     this.popupAnchor = anchor;
     anchor.classList.add("cmd-dock-active");
-    this.positionPopup(popup, anchor, category.side);
+    this.positionPopup(popup, anchor, category.side, category.actions.length);
 
     const onPopupEnter = () => this.clearHoverCloseTimer();
     const onPopupLeave = () => this.scheduleHoverClose();
@@ -413,19 +435,21 @@ export class DockRenderer {
     return resolved;
   }
 
-  private positionPopup(popup: HTMLElement, anchor: HTMLElement, side: "left" | "right"): void {
+  private positionPopup(popup: HTMLElement, anchor: HTMLElement, side: "left" | "right", actionCount: number): void {
     const rect = anchor.getBoundingClientRect();
     const margin = 8;
-    const popupRect = popup.getBoundingClientRect();
+    // Avoid a second forced layout: the popup has a fixed CSS width (320px).
+    const popupWidth = Math.min(320, window.innerWidth - margin * 2);
     let left: number;
     if (side === "right") {
-      left = rect.left - popupRect.width - margin;
+      left = rect.left - popupWidth - margin;
     } else {
       left = rect.right + margin;
     }
-    left = Math.max(margin, Math.min(left, window.innerWidth - popupRect.width - margin));
+    left = Math.max(margin, Math.min(left, window.innerWidth - popupWidth - margin));
+    const estimatedHeight = 24 + 64 + Math.min(actionCount, 12) * 45;
     let top = rect.top;
-    top = Math.max(margin, Math.min(top, window.innerHeight - popupRect.height - margin));
+    top = Math.max(margin, Math.min(top, window.innerHeight - estimatedHeight - margin));
     popup.style.left = `${Math.round(left)}px`;
     popup.style.top = `${Math.round(top)}px`;
   }
