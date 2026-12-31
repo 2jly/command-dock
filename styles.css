@@ -1423,3 +1423,37 @@
 .cmd-dock-popup-list::-webkit-scrollbar-thumb {
   border-radius: 8px;
 }
+
+/* Fix button default fixed height clipping wrapped labels + remove focus box */
+.cmd-dock-popup-item,
+.cmd-dock-picker-item {
+  height: auto !important;
+  max-height: none !important;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  white-space: normal;
+}
+
+.cmd-dock-popup-item:focus,
+.cmd-dock-popup-item:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.cmd-dock-popup-text {
+  min-width: 0;
+  overflow: visible;
+}
+
+.cmd-dock-popup-label {
+  flex: 0 1 auto;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.cmd-dock-picker-name {
+  overflow-wrap: anywhere;
+}

@@ -456,8 +456,6 @@ export class DockRenderer {
       if (onPointerDown) document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
     };
-    const first = popup.querySelector<HTMLElement>(".cmd-dock-popup-item");
-    first?.focus();
   }
 
   private getResolvedActions(category: Category): ResolvedAction[] {
