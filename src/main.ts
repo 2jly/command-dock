@@ -27,7 +27,7 @@ export default class CommandDockPlugin extends Plugin {
 
     this.registerEvent(
       this.app.workspace.on("layout-change", () => {
-        this.renderer.refresh();
+        this.renderer.refreshOnLayoutChange();
       })
     );
   }

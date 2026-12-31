@@ -9,6 +9,14 @@ export interface RendererHost {
   save(): void;
 }
 
+interface ResolvedAction {
+  ref: string;
+  alias?: string;
+  label: string;
+  icon: string;
+  source: string;
+}
+
 const GROUP_CLASS = "cmd-dock-group-btn";
 const HIDDEN_SOURCE_CLASS = "cmd-dock-hidden-source";
 
@@ -22,6 +30,7 @@ export class DockRenderer {
   private hoverCloseTimer: number | null = null;
   private observedContainers = new WeakSet<HTMLElement>();
   private lastSignature = "";
+  private popupCache = new Map<string, ResolvedAction[]>();
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -58,6 +67,7 @@ export class DockRenderer {
     this.observer = null;
     this.observedContainers = new WeakSet<HTMLElement>();
     this.lastSignature = "";
+    this.popupCache.clear();
     this.clearHoverTimers();
     this.closePopup();
     this.clearButtons();
@@ -65,6 +75,30 @@ export class DockRenderer {
   }
 
   refresh(): void {
+    this.scheduler.schedule();
+  }
+
+  /**
+   * Cheap handler for Obsidian's frequent `layout-change` event: only schedules
+   * a rebuild when our buttons are actually missing or detached.
+   */
+  refreshOnLayoutChange(): void {
+    const data = this.host.getData();
+    const expected = data.settings.enabled ? data.categories.length : 0;
+    const buttons = document.querySelectorAll<HTMLElement>(`.${GROUP_CLASS}`);
+    if (buttons.length === expected) {
+      let allConnected = true;
+      for (let i = 0; i < buttons.length; i++) {
+        if (!buttons[i].isConnected) {
+          allConnected = false;
+          break;
+        }
+      }
+      if (allConnected) {
+        this.observeContainers();
+        return;
+      }
+    }
     this.scheduler.schedule();
   }
 
@@ -139,6 +173,7 @@ export class DockRenderer {
         this.observeContainers();
         return;
       }
+      if (signature !== this.lastSignature) this.popupCache.clear();
       this.lastSignature = signature;
 
       this.closePopup();
@@ -304,25 +339,21 @@ export class DockRenderer {
     if (category.actions.length === 0) {
       popup.createDiv({ cls: "cmd-dock-popup-empty", text: "Aucune action dans cette catégorie." });
     } else {
+      const resolved = this.getResolvedActions(category);
       const list = popup.createDiv({ cls: "cmd-dock-popup-list" });
-      category.actions.forEach((actionRef, index) => {
+      resolved.forEach((action, index) => {
         const row = list.createEl("button", { cls: "cmd-dock-popup-item", attr: { type: "button" } });
         row.style.setProperty("--cmd-dock-i", String(index));
         const iconEl = row.createSpan({ cls: "cmd-dock-popup-icon" });
-        const icon = resolveActionIcon(this.host.app, actionRef.ref);
-        setIcon(iconEl, icon || "terminal");
+        setIcon(iconEl, action.icon);
         const textWrap = row.createSpan({ cls: "cmd-dock-popup-text" });
-        textWrap.createSpan({
-          cls: "cmd-dock-popup-label",
-          text: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
-        });
-        const source = resolveActionSource(this.host.app, actionRef.ref);
-        if (source) textWrap.createSpan({ cls: "cmd-dock-popup-source", text: source });
+        textWrap.createSpan({ cls: "cmd-dock-popup-label", text: action.label });
+        if (action.source) textWrap.createSpan({ cls: "cmd-dock-popup-source", text: action.source });
         row.createSpan({ cls: "cmd-dock-popup-chevron", text: "›" });
         row.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          const ok = executeAction(this.host.app, actionRef.ref);
+          const ok = executeAction(this.host.app, action.ref);
           if (!ok) row.classList.add("cmd-dock-popup-item-failed");
           this.closePopup();
         });
@@ -366,6 +397,20 @@ export class DockRenderer {
     };
     const first = popup.querySelector<HTMLElement>(".cmd-dock-popup-item");
     first?.focus();
+  }
+
+  private getResolvedActions(category: Category): ResolvedAction[] {
+    const cached = this.popupCache.get(category.id);
+    if (cached) return cached;
+    const resolved = category.actions.map((actionRef) => ({
+      ref: actionRef.ref,
+      alias: actionRef.alias,
+      label: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
+      icon: resolveActionIcon(this.host.app, actionRef.ref) || "terminal",
+      source: resolveActionSource(this.host.app, actionRef.ref),
+    }));
+    this.popupCache.set(category.id, resolved);
+    return resolved;
   }
 
   private positionPopup(popup: HTMLElement, anchor: HTMLElement, side: "left" | "right"): void {
