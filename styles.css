@@ -736,3 +736,162 @@
     transition: none !important;
   }
 }
+
+/* ============================================================
+   Spacing & size refinements
+   ============================================================ */
+.cmd-dock-popup {
+  min-width: 290px;
+  max-width: 480px;
+  padding: 12px;
+  border-radius: 14px;
+}
+
+.cmd-dock-popup-header {
+  gap: 12px;
+  padding: 8px 8px 12px;
+  margin-bottom: 10px;
+}
+
+.cmd-dock-popup-header-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+}
+
+.cmd-dock-popup-header-icon .svg-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.cmd-dock-popup-title {
+  font-size: var(--font-ui-medium);
+}
+
+.cmd-dock-popup-list {
+  gap: 3px;
+  padding-right: 4px;
+}
+
+.cmd-dock-popup-item {
+  min-height: 42px;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: 9px;
+}
+
+.cmd-dock-popup-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 8px;
+}
+
+.cmd-dock-popup-icon .svg-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.cmd-dock-popup-label {
+  font-size: var(--font-ui-medium, 14px);
+}
+
+.cmd-dock-popup-source {
+  font-size: var(--font-ui-smaller);
+}
+
+.cmd-dock-cat-card {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.cmd-dock-cat-header {
+  gap: 8px;
+}
+
+.cmd-dock-cat-preview {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+}
+
+.cmd-dock-cat-preview .svg-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.cmd-dock-cat-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-cat-header input[type="text"],
+.cmd-dock-cat-side {
+  height: 32px;
+  font-size: var(--font-ui-small);
+}
+
+.cmd-dock-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  gap: 4px;
+}
+
+.cmd-dock-action-row {
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 8px;
+}
+
+.cmd-dock-action-index {
+  flex: 0 0 18px;
+  font-size: var(--font-ui-smaller);
+}
+
+.cmd-dock-action-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 7px;
+}
+
+.cmd-dock-action-icon .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cmd-dock-add-action {
+  margin-top: 12px;
+  padding: 7px 10px;
+}
+
+.cmd-dock-picker-list {
+  padding: 8px 3px 0;
+}
+
+.cmd-dock-picker-item {
+  gap: 11px;
+  padding: 9px 10px;
+  margin: 3px 0;
+  border-radius: 9px;
+}
+
+.cmd-dock-picker-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+}
+
+.cmd-dock-picker-icon .svg-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.cmd-dock-settings-toolbar {
+  gap: 10px;
+  margin: 12px 0 16px;
+}
