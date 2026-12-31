@@ -121,8 +121,7 @@ export class CommandDockSettingTab extends PluginSettingTab {
   private renderLooseItems(containerEl: HTMLElement): void {
     const t = this.t;
     const doc = this.app.workspace.containerEl.ownerDocument;
-    const labels: string[] = [];
-    const seen = new Set<string>();
+    const liveLabels = new Set<string>();
     doc
       .querySelectorAll<HTMLElement>(
         ".workspace-ribbon > .side-dock-actions > .side-dock-ribbon-action, .workspace-ribbon > .side-dock-actions > .workspace-ribbon-action"
@@ -130,10 +129,20 @@ export class CommandDockSettingTab extends PluginSettingTab {
       .forEach((el) => {
         if (el.classList.contains("cmd-dock-group-btn") || el.classList.contains("cmd-dock-placeholder")) return;
         const label = el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "";
-        if (!label || seen.has(label)) return;
-        seen.add(label);
-        labels.push(label);
+        if (label) liveLabels.add(label);
       });
+
+    const data = this.host.data;
+    const stored = data.settings.looseOrder ?? [];
+    const disabledList = data.settings.looseDisabled ?? [];
+    const disabledSet = new Set(disabledList);
+    const labels: string[] = [];
+    const seen = new Set<string>();
+    for (const label of [...stored, ...disabledList, ...Array.from(liveLabels)]) {
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      labels.push(label);
+    }
 
     containerEl.createEl("h3", { text: t("looseItems") });
     containerEl.createEl("p", { cls: "cmd-dock-settings-hint", text: t("looseItemsDesc") });
@@ -142,7 +151,6 @@ export class CommandDockSettingTab extends PluginSettingTab {
       return;
     }
 
-    const stored = this.host.data.settings.looseOrder ?? [];
     const ordered = [
       ...stored.filter((label) => labels.includes(label)),
       ...labels.filter((label) => !stored.includes(label)),
@@ -151,6 +159,9 @@ export class CommandDockSettingTab extends PluginSettingTab {
     ordered.forEach((label, index) => {
       const row = wrap.createDiv({ cls: "cmd-dock-action-row cmd-dock-loose-row" });
       row.dataset.cmdDockLooseIndex = String(index);
+      const isDisabled = disabledSet.has(label);
+      const isUnavailable = !liveLabels.has(label);
+      if (isDisabled || isUnavailable) row.classList.add("is-disabled");
       const handle = row.createSpan({
         cls: "cmd-dock-drag-handle",
         attr: { title: t("dragReorder"), "aria-label": t("dragReorder") },
@@ -168,11 +179,29 @@ export class CommandDockSettingTab extends PluginSettingTab {
         this.beginLooseDrag(event, index, row, wrap, ordered);
       });
       row.createSpan({ cls: "cmd-dock-action-index", text: String(index + 1) });
+      const check = row.createEl("input", {
+        type: "checkbox",
+        cls: "cmd-dock-loose-check",
+        attr: { title: t("looseEnable"), "aria-label": t("looseEnable") },
+      });
+      check.checked = !isDisabled;
+      check.addEventListener("change", () => {
+        const set = new Set(this.host.data.settings.looseDisabled ?? []);
+        if (check.checked) set.delete(label);
+        else set.add(label);
+        this.host.data.settings.looseDisabled = Array.from(set);
+        this.host.save();
+        this.host.refreshRenderer();
+        this.display();
+      });
       const iconEl = row.createSpan({ cls: "cmd-dock-action-icon" });
       setIcon(iconEl, resolveActionIcon(this.app, `ribbon:${label}`) || "terminal");
       const meta = row.createDiv({ cls: "cmd-dock-action-meta" });
       meta.createSpan({ cls: "cmd-dock-action-label", text: label });
-      meta.createSpan({ cls: "cmd-dock-action-ref", text: `ribbon:${label}` });
+      meta.createSpan({
+        cls: "cmd-dock-action-ref",
+        text: isUnavailable ? "indisponible" : `ribbon:${label}`,
+      });
       const btns = row.createDiv({ cls: "cmd-dock-action-btns" });
       const mk = (name: string, iconName: string, disabled: boolean, fn: () => void) => {
         const b = btns.createEl("button", {

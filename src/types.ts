@@ -31,6 +31,8 @@ export interface DockSettings {
   language: PluginLanguage;
   /** Ordered labels (ribbon refs) of ungrouped ribbon items. */
   looseOrder: string[];
+  /** Labels of standalone ribbon items disabled in Command Dock. */
+  looseDisabled: string[];
 }
 
 export interface DockData {
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: DockSettings = {
   openOnHover: false,
   language: "auto",
   looseOrder: [],
+  looseDisabled: [],
 };
 
 export function normalizeData(raw: unknown): DockData {
@@ -74,6 +77,9 @@ export function normalizeData(raw: unknown): DockData {
         : "auto",
     looseOrder: Array.isArray(input.settings?.looseOrder)
       ? input.settings.looseOrder.filter((x): x is string => typeof x === "string")
+      : [],
+    looseDisabled: Array.isArray(input.settings?.looseDisabled)
+      ? input.settings.looseDisabled.filter((x): x is string => typeof x === "string")
       : [],
   };
 

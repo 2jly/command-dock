@@ -1445,6 +1445,15 @@
   cursor: default;
 }
 
+.cmd-dock-action-row.is-disabled {
+  opacity: 0.55;
+}
+
+.cmd-dock-loose-check {
+  margin: 0 2px 0 0;
+  flex: 0 0 auto;
+}
+
 .cmd-dock-settings-empty,
 .cmd-dock-actions-empty {
   padding: 14px;

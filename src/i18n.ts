@@ -21,6 +21,7 @@ const en: Record<string, string> = {
   looseItemsDesc:
     "Ribbon buttons not assigned to any category. Reorder them to change their order in the sidebar.",
   noLooseItems: "No standalone ribbon items.",
+  looseEnable: "Enabled",
   categories: "Categories",
   newCategory: "＋ New category",
   noCategories:
@@ -102,6 +103,7 @@ const fr: Record<string, string> = {
   looseItemsDesc:
     "Boutons du ruban non assignés à une catégorie. Réordonne-les pour changer leur ordre dans la sidebar.",
   noLooseItems: "Aucun élément seul dans le ruban.",
+  looseEnable: "Actif",
   categories: "Catégories",
   newCategory: "＋ Nouvelle catégorie",
   noCategories:
@@ -183,6 +185,7 @@ const de: Record<string, string> = {
   looseItemsDesc:
     "Ribbon-Schaltflächen ohne Kategorie. Sortiere sie um, um ihre Reihenfolge in der Seitenleiste zu ändern.",
   noLooseItems: "Keine einzelnen Ribbon-Elemente.",
+  looseEnable: "Aktiv",
   categories: "Kategorien",
   newCategory: "＋ Neue Kategorie",
   noCategories:

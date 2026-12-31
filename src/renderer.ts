@@ -45,6 +45,7 @@ export class DockRenderer {
   private popupTemplateCache = new Map<string, HTMLElement>();
   private anchorRects = new WeakMap<HTMLElement, DOMRect>();
   private detachedSources: Array<{ el: HTMLElement; parent: HTMLElement; next: Node | null }> = [];
+  private detachedLoose: Array<{ el: HTMLElement; parent: HTMLElement; next: Node | null }> = [];
   private prebuildTimer: number | null = null;
   private dragAction: { categoryId: string; from: number } | null = null;
   private dragCategory: { id: string } | null = null;
@@ -174,7 +175,7 @@ export class DockRenderer {
 
   private unhideSources(): void {
     // Restore ribbon buttons detached by Command Dock at their original position.
-    for (const entry of this.detachedSources) {
+    for (const entry of [...this.detachedLoose, ...this.detachedSources]) {
       entry.el.classList.remove(HIDDEN_SOURCE_CLASS);
       const parent = entry.parent;
       if (!parent.isConnected) continue;
@@ -189,6 +190,7 @@ export class DockRenderer {
       }
     }
     this.detachedSources = [];
+    this.detachedLoose = [];
     document.querySelectorAll(`.${HIDDEN_SOURCE_CLASS}`).forEach((el) => el.classList.remove(HIDDEN_SOURCE_CLASS));
   }
 
@@ -204,6 +206,7 @@ export class DockRenderer {
         enabled: data.settings.enabled,
         hide: data.settings.hideAssignedIcons,
         loose: data.settings.looseOrder,
+        looseDisabled: data.settings.looseDisabled,
         cats: categories.map((c) => [c.id, c.name, c.icon, c.color, c.side, c.order, c.actions.map((a) => [a.ref, a.alias || "", a.icon || ""])]),
       }) + "|" + ribbonSignature;
 
@@ -285,7 +288,7 @@ export class DockRenderer {
           }
         }
         if (marker && marker.parentElement === container) marker.remove();
-        this.applyLooseOrder(container, data.settings.looseOrder);
+        this.applyLooseOrder(container, data.settings.looseOrder, data.settings.looseDisabled);
       }
       this.observeContainers();
       this.schedulePrebuild(categories);
@@ -439,8 +442,8 @@ export class DockRenderer {
    * category, the element where its group button should be inserted (the first
    * assigned source element) so the ribbon keeps its original arrangement.
    */
-  private applyLooseOrder(container: HTMLElement, order: string[]): void {
-    if (!order || order.length === 0) return;
+  private applyLooseOrder(container: HTMLElement, order: string[], disabled: string[] = []): void {
+    const disabledSet = new Set(disabled || []);
     const loose = Array.from(container.children).filter(
       (el): el is HTMLElement =>
         el instanceof HTMLElement &&
@@ -448,31 +451,41 @@ export class DockRenderer {
         !el.classList.contains("cmd-dock-placeholder") &&
         (el.classList.contains("side-dock-ribbon-action") || el.classList.contains("workspace-ribbon-action"))
     );
-    if (loose.length < 2) return;
     const labelOf = (el: HTMLElement) => el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "";
-    const remaining = new Map<string, HTMLElement[]>();
-    for (const el of loose) {
-      const label = labelOf(el);
-      const arr = remaining.get(label) ?? [];
-      arr.push(el);
-      remaining.set(label, arr);
-    }
-    const desired: HTMLElement[] = [];
-    for (const label of order) {
-      const arr = remaining.get(label);
-      if (arr && arr.length) desired.push(arr.shift() as HTMLElement);
-    }
-    for (const el of loose) {
-      const arr = remaining.get(labelOf(el));
-      if (arr && arr.length && arr[0] === el) {
-        desired.push(el);
-        arr.shift();
+    const activeLoose = loose.filter((el) => !disabledSet.has(labelOf(el)));
+    const toDisable = loose.filter((el) => disabledSet.has(labelOf(el)));
+    if (order && order.length > 0 && activeLoose.length >= 2) {
+      const remaining = new Map<string, HTMLElement[]>();
+      for (const el of activeLoose) {
+        const label = labelOf(el);
+        const arr = remaining.get(label) ?? [];
+        arr.push(el);
+        remaining.set(label, arr);
+      }
+      const desired: HTMLElement[] = [];
+      for (const label of order) {
+        const arr = remaining.get(label);
+        if (arr && arr.length) desired.push(arr.shift() as HTMLElement);
+      }
+      for (const el of activeLoose) {
+        const arr = remaining.get(labelOf(el));
+        if (arr && arr.length && arr[0] === el) {
+          desired.push(el);
+          arr.shift();
+        }
+      }
+      if (desired.length === activeLoose.length) {
+        const same = activeLoose.every((el, i) => el === desired[i]);
+        if (!same) for (const el of desired) container.appendChild(el);
       }
     }
-    if (desired.length !== loose.length) return;
-    const same = loose.every((el, i) => el === desired[i]);
-    if (same) return;
-    for (const el of desired) container.appendChild(el);
+    for (const el of toDisable) {
+      const parent = el.parentElement;
+      if (!parent) continue;
+      this.detachedLoose.push({ el, parent, next: el.nextSibling });
+      el.classList.add(HIDDEN_SOURCE_CLASS);
+      el.remove();
+    }
   }
 
   private detachSource(el: HTMLElement): void {
