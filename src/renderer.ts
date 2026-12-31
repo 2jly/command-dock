@@ -20,9 +20,11 @@ export class DockRenderer {
   private suppressObserver = 0;
   private hoverOpenTimer: number | null = null;
   private hoverCloseTimer: number | null = null;
+  private observedContainers = new WeakSet<HTMLElement>();
+  private lastSignature = "";
 
   constructor(private readonly host: RendererHost) {
-    this.scheduler = new Scheduler(() => this.apply(), 60);
+    this.scheduler = new Scheduler(() => this.apply(), 16);
   }
 
   start(): void {
@@ -48,13 +50,14 @@ export class DockRenderer {
       }
       if (relevant) this.scheduler.schedule();
     });
-    this.observer.observe(document.body, { childList: true, subtree: true });
   }
 
   stop(): void {
     this.scheduler.cancel();
     this.observer?.disconnect();
     this.observer = null;
+    this.observedContainers = new WeakSet<HTMLElement>();
+    this.lastSignature = "";
     this.clearHoverTimers();
     this.closePopup();
     this.clearButtons();
@@ -73,8 +76,18 @@ export class DockRenderer {
       return true;
     }
     if (el.classList?.contains("workspace-ribbon") || el.classList?.contains("side-dock-actions")) return true;
-    if (el.querySelector?.(".side-dock-ribbon-action, .workspace-ribbon-action, .workspace-ribbon")) return true;
     return false;
+  }
+
+  /** Observe only the ribbon action containers instead of the whole document. */
+  private observeContainers(): void {
+    if (!this.observer) return;
+    const containers = Array.from(document.querySelectorAll<HTMLElement>(".workspace-ribbon > .side-dock-actions"));
+    for (const container of containers) {
+      if (this.observedContainers.has(container)) continue;
+      this.observedContainers.add(container);
+      this.observer.observe(container, { childList: true });
+    }
   }
 
   private ribbonElements(): HTMLElement[] {
@@ -109,14 +122,34 @@ export class DockRenderer {
   private apply(): void {
     this.suppressObserver++;
     try {
+      const data = this.host.getData();
+      const categories = [...data.categories].sort((a, b) => a.order - b.order);
+      const ribbonSignature = this.ribbonElements()
+        .map((el) => `${el.getAttribute("aria-label") || el.getAttribute("data-original-label") || ""}:${el.classList.contains(HIDDEN_SOURCE_CLASS) ? 1 : 0}`)
+        .join("\u0001");
+      const signature = JSON.stringify({
+        enabled: data.settings.enabled,
+        hide: data.settings.hideAssignedIcons,
+        cats: categories.map((c) => [c.id, c.name, c.icon, c.color, c.side, c.order, c.actions.map((a) => [a.ref, a.alias || ""])]),
+      }) + "|" + ribbonSignature;
+
+      const existingButtons = document.querySelectorAll<HTMLElement>(`.${GROUP_CLASS}`);
+      const allConnected = existingButtons.length === categories.length && Array.from(existingButtons).every((b) => b.isConnected);
+      if (data.settings.enabled && signature === this.lastSignature && allConnected) {
+        this.observeContainers();
+        return;
+      }
+      this.lastSignature = signature;
+
       this.closePopup();
       this.clearButtons();
       this.unhideSources();
 
-      const data = this.host.getData();
-      if (!data.settings.enabled || data.categories.length === 0) return;
+      if (!data.settings.enabled || categories.length === 0) {
+        this.observeContainers();
+        return;
+      }
 
-      const categories = [...data.categories].sort((a, b) => a.order - b.order);
       const anchors = data.settings.hideAssignedIcons ? this.hideAndLocateSources(categories) : new Map<string, HTMLElement>();
 
       for (const category of categories) {
@@ -130,6 +163,7 @@ export class DockRenderer {
           container.appendChild(btn);
         }
       }
+      this.observeContainers();
     } catch (e) {
       console.error("Command Dock: apply failed", e);
     } finally {
@@ -172,7 +206,7 @@ export class DockRenderer {
         if (!btn.isConnected || !this.host.getData().settings.openOnHover) return;
         if (this.popupEl && this.popupAnchor === btn) return;
         this.openPopup(category.id, btn);
-      }, 120);
+      }, 35);
     });
     btn.addEventListener("mouseleave", () => {
       this.clearHoverOpenTimer();
@@ -340,7 +374,7 @@ export class DockRenderer {
       if (!this.popupEl) return;
       if (this.popupEl.matches(":hover") || this.popupAnchor?.matches(":hover")) return;
       this.closePopup();
-    }, 260);
+    }, 140);
   }
 
   private clearHoverOpenTimer(): void {
