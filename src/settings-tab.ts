@@ -87,7 +87,8 @@ export class CommandDockSettingTab extends PluginSettingTab {
     const t = this.t;
     this.dragState = null;
     const scrollParent = this.findScrollParent(containerEl);
-    const scrollTop = scrollParent?.scrollTop ?? 0;
+    const scrollTop = scrollParent?.scrollTop ?? containerEl.scrollTop ?? 0;
+    const selfScrollTop = containerEl.scrollTop || 0;
     const win = containerEl.ownerDocument.defaultView;
     const winScroll = win?.scrollY ?? 0;
 
@@ -104,13 +105,17 @@ export class CommandDockSettingTab extends PluginSettingTab {
 
     // Keep the user's scroll position after a re-render (reorder, icon change…).
     const restore = () => {
-      if (scrollParent) scrollParent.scrollTop = scrollTop;
+      if (scrollParent && scrollParent.isConnected) scrollParent.scrollTop = scrollTop;
+      if (containerEl === scrollParent && containerEl.isConnected) containerEl.scrollTop = scrollTop;
       if (win) win.scrollTo(win.scrollX, winScroll);
     };
+    restore();
     if (win && typeof win.requestAnimationFrame === "function") {
       win.requestAnimationFrame(restore);
     }
     win?.setTimeout(restore, 0);
+    win?.setTimeout(restore, 40);
+    win?.setTimeout(restore, 160);
   }
 
   private renderLooseItems(containerEl: HTMLElement): void {
