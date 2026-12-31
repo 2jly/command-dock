@@ -33,6 +33,7 @@ export class DockRenderer {
   private popupCache = new Map<string, ResolvedAction[]>();
   private popupTemplateCache = new Map<string, HTMLElement>();
   private anchorRects = new WeakMap<HTMLElement, DOMRect>();
+  private prebuildTimer: number | null = null;
 
   constructor(private readonly host: RendererHost) {
     this.scheduler = new Scheduler(() => this.apply(), 16);
@@ -71,6 +72,10 @@ export class DockRenderer {
     this.lastSignature = "";
     this.popupCache.clear();
     this.popupTemplateCache.clear();
+    if (this.prebuildTimer !== null) {
+      window.clearTimeout(this.prebuildTimer);
+      this.prebuildTimer = null;
+    }
     this.clearHoverTimers();
     this.closePopup();
     this.clearButtons();
@@ -221,11 +226,27 @@ export class DockRenderer {
         });
       }
       this.observeContainers();
+      this.schedulePrebuild(categories);
     } catch (e) {
       console.error("Command Dock: apply failed", e);
     } finally {
       this.suppressObserver--;
     }
+  }
+
+  private schedulePrebuild(categories: Category[]): void {
+    if (this.prebuildTimer !== null) window.clearTimeout(this.prebuildTimer);
+    this.prebuildTimer = window.setTimeout(() => {
+      this.prebuildTimer = null;
+      for (const category of categories) {
+        if (this.popupTemplateCache.has(category.id)) continue;
+        try {
+          this.popupTemplateCache.set(category.id, this.buildPopupTemplate(category));
+        } catch (e) {
+          console.error("Command Dock: prebuild failed", e);
+        }
+      }
+    }, 120);
   }
 
   private createGroupButton(category: Category): HTMLElement {
