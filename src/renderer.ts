@@ -211,32 +211,36 @@ export class DockRenderer {
 
       const anchors = data.settings.hideAssignedIcons ? this.hideAndLocateSources(categories) : new Map<string, HTMLElement>();
 
-      // Keep the ribbon's distributed layout: categories are assigned to the
-      // available anchor slots in their configured `order`, so changing the
-      // order in settings moves the icons instead of snapping them back.
+      // Render the dock buttons as one contiguous block in configured order,
+      // placed at the earliest original anchor slot. This keeps reordering
+      // (drag & drop, arrow buttons) completely predictable instead of
+      // redistributing buttons across unrelated anchor positions.
       for (const side of ["left", "right"] as const) {
         const container = this.getRibbonActionsContainer(side);
         if (!container) continue;
         const sideCategories = categories.filter((c) => c.side === side).sort((a, b) => a.order - b.order);
         if (sideCategories.length === 0) continue;
         const children = Array.from(container.children);
-        const uniqueAnchors = new Set<HTMLElement>();
+        let earliestAnchor: HTMLElement | null = null;
+        let earliestIndex = Infinity;
         for (const category of sideCategories) {
           const anchor = anchors.get(category.id);
-          if (anchor && anchor.parentElement === container) uniqueAnchors.add(anchor);
-        }
-        const slotAnchors = Array.from(uniqueAnchors).sort(
-          (a, b) => children.indexOf(a) - children.indexOf(b)
-        );
-        sideCategories.forEach((category, index) => {
-          const btn = this.createGroupButton(category);
-          const anchor = slotAnchors[index];
           if (anchor && anchor.parentElement === container) {
-            container.insertBefore(btn, anchor);
+            const idx = children.indexOf(anchor);
+            if (idx >= 0 && idx < earliestIndex) {
+              earliestIndex = idx;
+              earliestAnchor = anchor;
+            }
+          }
+        }
+        for (const category of sideCategories) {
+          const btn = this.createGroupButton(category);
+          if (earliestAnchor && earliestAnchor.parentElement === container) {
+            container.insertBefore(btn, earliestAnchor);
           } else {
             container.appendChild(btn);
           }
-        });
+        }
       }
       this.observeContainers();
       this.schedulePrebuild(categories);
