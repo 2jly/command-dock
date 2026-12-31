@@ -421,6 +421,9 @@ export class DockRenderer {
     document.body.appendChild(popup);
     this.popupEl = popup;
     this.popupAnchor = anchor;
+    document
+      .querySelectorAll(".cmd-dock-group-btn.cmd-dock-active")
+      .forEach((el) => el.classList.remove("cmd-dock-active"));
     anchor.classList.add("cmd-dock-active");
     this.positionPopup(popup, anchor, category.side, category.actions.length, rect ?? this.anchorRects.get(anchor));
 
@@ -539,8 +542,11 @@ export class DockRenderer {
       window.clearTimeout(this.hoverOpenTimer);
       this.hoverOpenTimer = null;
     }
-    if (!this.popupEl) return;
     this.popupAnchor?.classList.remove("cmd-dock-active");
+    if (!this.popupEl) {
+      this.popupAnchor = null;
+      return;
+    }
     const cleanup = (this.popupEl as any)._cmdDockCleanup;
     if (typeof cleanup === "function") cleanup();
     this.popupEl.remove();

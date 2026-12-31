@@ -1119,6 +1119,14 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
+.cmd-dock-group-btn:not(.cmd-dock-active):not(:hover) {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  border-color: transparent !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
 .cmd-dock-group-btn.cmd-dock-active {
   background: color-mix(in srgb, var(--cmd-dock-accent, var(--interactive-accent)) 18%, transparent);
   color: var(--cmd-dock-accent, var(--interactive-accent));
