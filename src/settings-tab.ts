@@ -195,7 +195,13 @@ export class CommandDockSettingTab extends PluginSettingTab {
         this.display();
       });
       const iconEl = row.createSpan({ cls: "cmd-dock-action-icon" });
-      setIcon(iconEl, resolveActionIcon(this.app, `ribbon:${label}`) || "terminal");
+      const looseIcon = resolveActionIcon(this.app, `ribbon:${label}`);
+      if (looseIcon) setIcon(iconEl, looseIcon);
+      else {
+        const looseSvg = resolveActionSvg(this.app, `ribbon:${label}`);
+        if (looseSvg) iconEl.innerHTML = looseSvg;
+        else setIcon(iconEl, "terminal");
+      }
       const meta = row.createDiv({ cls: "cmd-dock-action-meta" });
       meta.createSpan({ cls: "cmd-dock-action-label", text: label });
       meta.createSpan({

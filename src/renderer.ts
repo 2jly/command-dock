@@ -3,6 +3,7 @@ import { DockData, Category, ActionRef } from "./types";
 import { Scheduler } from "./scheduler";
 import { getTranslator } from "./i18n";
 import {
+  cacheRibbonIcons,
   executeAction,
   normalizeName,
   resolveActionIcon,
@@ -225,6 +226,9 @@ export class DockRenderer {
       this.closePopup();
       this.clearButtons();
       this.unhideSources();
+      // Remember icons of the original ribbon buttons before hiding them,
+      // so category popups and settings keep resolving them afterwards.
+      cacheRibbonIcons();
 
       if (!data.settings.enabled || categories.length === 0) {
         this.observeContainers();

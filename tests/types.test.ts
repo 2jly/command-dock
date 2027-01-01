@@ -25,6 +25,8 @@ describe("normalizeData", () => {
       closeOnOutsideClick: false,
       openOnHover: true,
       language: "de",
+      looseOrder: [],
+      looseDisabled: [],
     });
   });
 

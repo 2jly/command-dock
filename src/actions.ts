@@ -54,16 +54,60 @@ export function extractIconName(el: Element): string | undefined {
   return dataIcon || undefined;
 }
 
+const RIBBON_SELECTOR =
+  ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action";
+
+interface CachedRibbonIcon {
+  icon?: string;
+  svg?: string;
+}
+
+/**
+ * Icon metadata of ribbon buttons, keyed by their label. Command Dock detaches
+ * assigned ribbon buttons from the DOM, so lookups by label must survive
+ * after they are hidden. Call cacheRibbonIcons() while the original buttons
+ * are still attached.
+ */
+const ribbonIconCache = new Map<string, CachedRibbonIcon>();
+
+export function cacheRibbonIcons(): void {
+  document.querySelectorAll<HTMLElement>(RIBBON_SELECTOR).forEach((el) => {
+    if (el.classList.contains("cmd-dock-group-btn")) return;
+    const label = (el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "").trim();
+    if (!label) return;
+    const svg = el.querySelector("svg");
+    ribbonIconCache.set(label, {
+      icon: extractIconName(el),
+      svg: svg ? svg.outerHTML : undefined,
+    });
+  });
+}
+
+function findRibbonElement(label: string, normalized = false): HTMLElement | undefined {
+  const target = normalizeName(label);
+  const elements = Array.from(document.querySelectorAll<HTMLElement>(RIBBON_SELECTOR));
+  return elements.find((el) => {
+    if (el.classList.contains("cmd-dock-group-btn")) return false;
+    const aria = el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "";
+    if (aria === label) return true;
+    if (!normalized) return false;
+    return normalizeName(aria) === target;
+  });
+}
+
 export function ribbonIconForLabel(label: string): string | undefined {
-  const selector =
-    ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action";
-  const elements = Array.from(document.querySelectorAll<HTMLElement>(selector));
-  const match = elements.find(
-    (el) =>
-      !el.classList.contains("cmd-dock-group-btn") &&
-      (el.getAttribute("aria-label") === label || el.getAttribute("data-original-label") === label)
-  );
-  return match ? extractIconName(match) : undefined;
+  const match = findRibbonElement(label, true);
+  if (match) {
+    const icon = extractIconName(match);
+    if (icon) return icon;
+  }
+  const cached = ribbonIconCache.get(label);
+  if (cached?.icon) return cached.icon;
+  const normalized = normalizeName(label);
+  for (const [key, value] of ribbonIconCache) {
+    if (normalizeName(key) === normalized && value.icon) return value.icon;
+  }
+  return undefined;
 }
 
 export function normalizeName(value: string): string {
@@ -217,18 +261,19 @@ export function resolveActionSvg(app: App, ref: string): string | undefined {
     label = commandName(app, ref.slice("command:".length));
   }
   if (!label) return undefined;
-  const normalized = normalizeName(label);
-  const selector =
-    ".workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action";
-  const match = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
-    (el) =>
-      !el.classList.contains("cmd-dock-group-btn") &&
-      (el.getAttribute("aria-label") === label ||
-        el.getAttribute("data-original-label") === label ||
-        normalizeName(el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "") === normalized)
-  );
+  const match = findRibbonElement(label, true);
   const svg = match?.querySelector("svg");
-  return svg ? svg.outerHTML : undefined;
+  if (match && svg) {
+    ribbonIconCache.set(label, { icon: extractIconName(match), svg: svg.outerHTML });
+    return svg.outerHTML;
+  }
+  const cached = ribbonIconCache.get(label);
+  if (cached?.svg) return cached.svg;
+  const normalized = normalizeName(label);
+  for (const [key, value] of ribbonIconCache) {
+    if (normalizeName(key) === normalized && value.svg) return value.svg;
+  }
+  return undefined;
 }
 
 /** Resolve Lucide icon for an action ref, if available. */
