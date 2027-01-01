@@ -256,13 +256,15 @@ export function resolveActionLabel(app: App, ref: string, alias?: string): strin
   return alias || ref;
 }
 
-/** Human-readable source label for an action ref (plugin name or "Ruban"). */
+/** Human-readable source label for an action ref (plugin name, or empty for ribbon refs). */
 export function resolveActionSource(app: App, ref: string): string {
   if (ref.startsWith("command:")) {
     const id = ref.slice("command:".length);
     return pluginLabel(app, id.split(":")[0] || "app");
   }
-  if (ref.startsWith("ribbon:")) return "Ruban";
+  // Ribbon references have no meaningful plugin source; hiding the generic
+  // "Ruban" label avoids repeating it under every item in a category popup.
+  if (ref.startsWith("ribbon:")) return "";
   return "";
 }
 

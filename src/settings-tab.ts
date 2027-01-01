@@ -458,7 +458,7 @@ export class CommandDockSettingTab extends PluginSettingTab {
         const metaWrap = row.createDiv({ cls: "cmd-dock-action-meta" });
         const label = resolveActionLabel(this.app, action.ref, action.alias);
         metaWrap.createSpan({ cls: "cmd-dock-action-label", text: label });
-        const source = action.ref.startsWith("ribbon:") ? t("ribbon") : resolveActionSource(this.app, action.ref);
+        const source = resolveActionSource(this.app, action.ref);
         const refShort = action.ref.replace(/^command:/, "").replace(/^ribbon:/, "");
         metaWrap.createSpan({
           cls: "cmd-dock-action-ref",

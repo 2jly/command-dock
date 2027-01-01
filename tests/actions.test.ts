@@ -85,7 +85,7 @@ describe("icons & labels", () => {
     expect(resolveActionSource(app, "command:other:do")).toBe("Other Plugin");
     expect(resolveActionSource(app, "command:app:open")).toBe("Obsidian");
     expect(resolveActionSource(app, "command:unknown:x")).toBe("unknown");
-    expect(resolveActionSource(app, "ribbon:Tasks")).toBe("Ruban");
+    expect(resolveActionSource(app, "ribbon:Tasks")).toBe("");
     expect(resolveActionSource(app, "weird")).toBe("");
   });
 });

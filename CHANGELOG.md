@@ -3,6 +3,12 @@
 All notable changes to Command Dock will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Ribbon actions no longer display the generic "Ruban" source label under every item in category popups and settings rows.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

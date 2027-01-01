@@ -757,9 +757,7 @@ export class DockRenderer {
         label: resolveActionLabel(this.host.app, actionRef.ref, actionRef.alias),
         icon: lucide || "terminal",
         svg,
-        source: actionRef.ref.startsWith("ribbon:")
-          ? getTranslator(this.host.getData().settings.language)("ribbon")
-          : resolveActionSource(this.host.app, actionRef.ref),
+        source: resolveActionSource(this.host.app, actionRef.ref),
       };
     });
     this.popupCache.set(category.id, resolved);
