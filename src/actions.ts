@@ -70,17 +70,37 @@ interface CachedRibbonIcon {
  */
 const ribbonIconCache = new Map<string, CachedRibbonIcon>();
 
+/**
+ * Original ribbon buttons keyed by their label. Detached buttons are kept
+ * here so clicking a category popup item can still trigger the button even
+ * after Command Dock removed it from the DOM.
+ */
+const ribbonElementCache = new Map<string, HTMLElement>();
+
 export function cacheRibbonIcons(): void {
   document.querySelectorAll<HTMLElement>(RIBBON_SELECTOR).forEach((el) => {
     if (el.classList.contains("cmd-dock-group-btn")) return;
     const label = (el.getAttribute("aria-label") || el.getAttribute("data-original-label") || "").trim();
     if (!label) return;
+    ribbonElementCache.set(label, el);
     const svg = el.querySelector("svg");
     ribbonIconCache.set(label, {
       icon: extractIconName(el),
       svg: svg ? svg.outerHTML : undefined,
     });
   });
+}
+
+function findRibbonButton(label: string): HTMLElement | undefined {
+  const live = findRibbonElement(label, true);
+  if (live) return live;
+  const cached = ribbonElementCache.get(label);
+  if (cached) return cached;
+  const normalized = normalizeName(label);
+  for (const [key, el] of ribbonElementCache) {
+    if (normalizeName(key) === normalized) return el;
+  }
+  return undefined;
 }
 
 function findRibbonElement(label: string, normalized = false): HTMLElement | undefined {
@@ -214,13 +234,7 @@ export function executeAction(app: App, ref: string): boolean {
   }
   if (ref.startsWith("ribbon:")) {
     const label = ref.slice("ribbon:".length);
-    const selector = `.workspace-ribbon .side-dock-ribbon-action, .workspace-ribbon .workspace-ribbon-action, .workspace-drawer-ribbon .side-dock-ribbon-action`;
-    const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector));
-    const target = candidates.find(
-      (el) =>
-        !el.classList.contains("cmd-dock-group-btn") &&
-        (el.getAttribute("aria-label") === label || el.getAttribute("data-original-label") === label)
-    );
+    const target = findRibbonButton(label);
     if (target) {
       target.click();
       return true;
